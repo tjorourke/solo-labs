@@ -291,6 +291,48 @@ sibling node can decrypt the session id perfectly and still have nothing to talk
 Both targets in this lab are remote over streamable HTTP, which is what makes the
 session genuinely portable.
 
+### What the STS keeps, and where
+
+The lab's `entSts` block mints tokens and stores nothing, which is why three
+independent copies behave as one: they share the signing key and nothing else.
+
+Brokered elicitation is different, because it banks an upstream credential for the
+user. In standalone that state is a SQLite file on the node, so it is per node:
+
+```yaml
+entSts:
+  database:
+    type: sqlite
+    sqlite:
+      path: /var/lib/agentgateway/sts.db
+  storage:
+    envelope:
+      provider: file
+      file:
+        keyringPath: /var/lib/agentgateway/keyring.json
+```
+
+- With `entElicitations` set, `database.type: postgres` is refused at startup:
+  `database.sqlite.path is required when entElicitations is configured: the default
+  (/var/db/elicitation.db) is a tmpfs mount in Kubernetes and elicited credentials would
+  not survive a restart`. `entElicitations` is being replaced by connectors.
+- Behind the ALB, a credential banked through one node is not seen by the other two.
+  Their first request for that user returns a new upstream authorisation URL, so the
+  user consents again on each node.
+- The keyring is created on first start. Stored credentials cannot be decrypted without
+  it, so back it up with the database.
+- Impersonation and dual authentication carry no such state, so they stay highly
+  available across the three nodes.
+
+This block is not in `config/config.yaml`. The tested results are on the walkthrough
+page, under "Re-run on 4 December 2026".
+
+### Tags
+
+`var.tags` is applied to every resource, including the instances the Auto Scaling group
+launches. AWS treats tag keys as case-insensitive, so a `lab` key in `var.tags` replaces
+the lab's own `Lab` tag rather than clashing with it.
+
 ---
 
 ## Rotating credentials

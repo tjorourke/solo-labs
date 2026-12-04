@@ -61,14 +61,16 @@ resource "aws_launch_template" "gateway" {
     sts_port             = local.sts_port
   }))
 
+  # var.tags is merged in so the instances and volumes carry the same tags as the
+  # rest of the stack; the provider's default_tags do not reach ASG-launched resources.
   tag_specifications {
     resource_type = "instance"
-    tags          = { Name = "${local.name}-gateway" }
+    tags          = merge(var.tags, { Name = "${local.name}-gateway" })
   }
 
   tag_specifications {
     resource_type = "volume"
-    tags          = { Name = "${local.name}-gateway" }
+    tags          = merge(var.tags, { Name = "${local.name}-gateway" })
   }
 
   lifecycle {
@@ -123,10 +125,24 @@ resource "aws_autoscaling_group" "gateway" {
     propagate_at_launch = true
   }
 
-  tag {
-    key                 = "Lab"
-    value               = "agentgateway-standalone-aws-ha"
-    propagate_at_launch = true
+  # Skipped when var.tags carries a "lab" key in any case, which AWS treats as the
+  # same key (see local.user_tag_keys in main.tf).
+  dynamic "tag" {
+    for_each = contains(local.user_tag_keys, "lab") ? {} : { Lab = "agentgateway-standalone-aws-ha" }
+    content {
+      key                 = tag.key
+      value               = tag.value
+      propagate_at_launch = true
+    }
+  }
+
+  dynamic "tag" {
+    for_each = var.tags
+    content {
+      key                 = tag.key
+      value               = tag.value
+      propagate_at_launch = true
+    }
   }
 
   timeouts {

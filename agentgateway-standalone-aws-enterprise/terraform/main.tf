@@ -23,13 +23,7 @@ provider "aws" {
   region = var.aws_region
 
   default_tags {
-    tags = merge(
-      {
-        Lab       = "agentgateway-standalone-aws-enterprise"
-        ManagedBy = "opentofu"
-      },
-      var.tags,
-    )
+    tags = local.default_tags
   }
 }
 
@@ -68,6 +62,16 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
 locals {
+  # AWS compares tag keys without regard to case, so a lowercase "lab" in var.tags
+  # and this lab's own "Lab" tag are duplicates and IAM refuses to create the role.
+  # A key in var.tags therefore replaces the lab's default of the same name.
+  guide_tags    = { Lab = "agentgateway-standalone-aws-enterprise", ManagedBy = "opentofu" }
+  user_tag_keys = [for k in keys(var.tags) : lower(k)]
+  default_tags = merge(
+    { for k, v in local.guide_tags : k => v if !contains(local.user_tag_keys, lower(k)) },
+    var.tags,
+  )
+
   name = var.name
 
   # Three AZs, or fewer if the region cannot offer three.

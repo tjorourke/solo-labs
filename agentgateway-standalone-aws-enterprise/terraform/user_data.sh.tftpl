@@ -117,6 +117,9 @@ esac
 # it installs TWO binaries: the proxy, and agentgateway-sts for token exchange.
 # AGENTGATEWAY_VERSION pins the tag and AGENTGATEWAY_INSTALL_DIR puts them where
 # the systemd units expect them, so nothing depends on the invoking user's PATH.
+# The installer reads $HOME, which cloud-init does not set. Without this it stops with
+# "HOME: parameter not set" and the node never starts the proxy.
+export HOME="$${HOME:-/root}"
 if ! curl -fsSL https://run.solo.io/agentgateway/install \
      | AGENTGATEWAY_VERSION="$AGW_VERSION" AGENTGATEWAY_INSTALL_DIR=/usr/local/bin sh; then
   echo "the enterprise installer failed. If it said the binary 'does not run on this"
