@@ -1,0 +1,17 @@
+# Apply this first. The first EnterpriseKagentRBACPolicy ends open access for
+# every signed-in user, administrators included.
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: platform-admins
+  namespace: kagent
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values:
+      - kagent-admins
+  grants:
+  - name: manage-all-catalog-resources
+    resource: kagent:*
+    accessLevel: manage

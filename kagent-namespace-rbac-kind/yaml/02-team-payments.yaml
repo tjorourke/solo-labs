@@ -1,0 +1,50 @@
+# The team-payments group (Matt) sees and uses what is in namespace2, and
+# nothing anywhere else. There is no grant on kagent:system-namespaces, so the
+# list of namespace names is never returned to Matt.
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: team-payments
+  namespace: kagent
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values:
+      - team-payments
+  grants:
+  - name: view-payments-agents
+    resource: kagent:agents
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values:
+        - namespace2
+  - name: view-payments-agent-templates
+    resource: kagent:agent-templates
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values:
+        - namespace2
+  - name: view-payments-harnesses
+    resource: kagent:harnesses
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values:
+        - namespace2
+  - name: view-payments-model-configs
+    resource: kagent:model-configs
+    accessLevel: view
+    constraints:
+    - all:
+      - attribute: namespace
+        values:
+        - namespace2
+  - name: chat-with-agents
+    resource: kagent:sessions
+    accessLevel: manage

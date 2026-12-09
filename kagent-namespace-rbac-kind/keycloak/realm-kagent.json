@@ -1,0 +1,80 @@
+{
+  "realm": "kagent",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 1800,
+  "groups": [
+    { "name": "kagent-admins" },
+    { "name": "team-payments" }
+  ],
+  "users": [
+    {
+      "username": "tom",
+      "enabled": true,
+      "firstName": "Tom",
+      "lastName": "Platform",
+      "email": "tom@example.com",
+      "emailVerified": true,
+      "groups": ["kagent-admins"],
+      "credentials": [{ "type": "password", "value": "${TOM_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "matt",
+      "enabled": true,
+      "firstName": "Matt",
+      "lastName": "Payments",
+      "email": "matt@example.com",
+      "emailVerified": true,
+      "groups": ["team-payments"],
+      "credentials": [{ "type": "password", "value": "${MATT_PASSWORD}", "temporary": false }]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "kagent-enterprise",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KAGENT_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "kagent-ui",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:9443/callback"],
+      "webOrigins": ["http://localhost:9443"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:9443"
+      },
+      "protocolMappers": [
+        {
+          "name": "kagent-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "kagent-enterprise-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "groups-to-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

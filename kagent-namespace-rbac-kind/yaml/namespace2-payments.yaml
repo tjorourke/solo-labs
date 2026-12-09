@@ -1,0 +1,66 @@
+# namespace2 belongs to the Payments team: a ServiceAccount and a WorkerPool of its own,
+# a Harness that runs agents on that pool, a ModelConfig and one Agent.
+# Create the namespace and its kagent-anthropic Secret first, so the key never sits in a file.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: namespace2-worker
+  namespace: namespace2
+---
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: namespace2-pool
+  namespace: namespace2
+  labels:
+    kagent.dev/worker-pool-name: namespace2-pool        # both placement labels must name this pool
+    kagent.dev/worker-pool-namespace: namespace2
+spec:
+  replicas: 1
+  sandboxClasses:
+  - name: gvisor
+    configRef:
+      name: gvisor-default
+  workerImage: us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-gvisor:v1.1.0-alpha1-7354c972
+  template:
+    serviceAccountName: namespace2-worker
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: payments-harness
+  namespace: namespace2
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: namespace2-pool                 # must be a pool in this namespace
+    snapshotPolicy:
+      location: s3://ate-snapshots/namespace2/
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: payments-model
+  namespace: namespace2
+spec:
+  provider: Anthropic
+  model: claude-haiku-4-5
+  apiKeySecret: kagent-anthropic
+  apiKeySecretKey: ANTHROPIC_API_KEY
+  stream: true
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: payments-assistant
+  namespace: namespace2
+spec:
+  harnessRef:
+    name: payments-harness
+  template:
+    inline:
+      description: Helps the Payments team with settlement, card and payment run questions.
+      modelConfig:
+        name: payments-model
+      systemPrompt: You are the Payments team's assistant. Keep answers short and practical, and write in plain British English.

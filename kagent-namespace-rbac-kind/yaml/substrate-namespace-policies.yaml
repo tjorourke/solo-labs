@@ -1,0 +1,11 @@
+credentialProvider:
+  namespacePolicies:
+    - allowedNamespaces:
+        - kagent
+      atespace: kagent
+    - atespace: namespace1
+      allowedNamespaces:
+        - namespace1
+    - atespace: namespace2
+      allowedNamespaces:
+        - namespace2
