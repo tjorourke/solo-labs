@@ -1,0 +1,16 @@
+# Keycloak sign-in for Solo Enterprise for kagent, from the Keycloak guide's Step 4:
+# https://docs.solo.io/kagent/latest/security/idp/keycloak/
+# groupsClaim matches the realm's groups mapper (the controller reads Groups by default).
+enterprise:
+  oidc:
+    issuer: http://keycloak.localtest.me:18091/realms/kagent
+    clientId: kagent-enterprise
+    secretRef: kagent-oidc-secret
+    allowedAudiences:
+    - kagent-enterprise-api
+  rbac:
+    groupsClaim: groups
+  ui:
+    frontend:
+      oidc:
+        clientId: kagent-ui

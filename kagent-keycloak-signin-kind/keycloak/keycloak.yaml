@@ -4,14 +4,13 @@ metadata:
   name: keycloak
   namespace: keycloak
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: keycloak
   ports:
   - name: http
-    port: 18090        # same port in the cluster and on your laptop
+    port: 18091        # same port in the cluster and, through the port-forward, on your laptop
     targetPort: 8080
-    nodePort: 30090    # kind maps this to localhost:18090
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -35,14 +34,14 @@ spec:
         args: [start-dev, --import-realm]
         env:
         - name: KC_HOSTNAME
-          value: http://keycloak.localtest.me:18090   # the issuer host, for the browser and the cluster
+          value: http://keycloak.localtest.me:18091   # the issuer host, for the browser and the cluster
         - name: KC_HTTP_ENABLED
           value: "true"
         - name: KC_HEALTH_ENABLED
           value: "true"
         envFrom:
         - secretRef:
-            name: keycloak-demo   # admin login, user passwords and client secret for the realm import
+            name: keycloak-demo   # admin login, user passwords, client secret and UI address for the realm import
         ports:
         - containerPort: 8080
         readinessProbe:

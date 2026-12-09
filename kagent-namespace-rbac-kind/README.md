@@ -7,18 +7,14 @@ The walkthrough is the lab page (`index.html`), published on
 Solo Enterprise for kagent only: UI access control (`EnterpriseKagentRBACPolicy`)
 is an Enterprise feature.
 
-From an empty kind cluster: Keycloak with two users, Solo Enterprise for kagent
-2026.11.2 on Agent Substrate 1.1.0-alpha1, two team namespaces with a WorkerPool
-each, Agent Substrate credential policies, and two policies so `tom` sees every
-namespace and `matt` sees only `namespace2`, with no list of other namespaces.
+Runs on the POC install (`../kagent-enterprise-poc-kind/`, Solo Enterprise for kagent
+2026.12.0 on Agent Substrate 1.1.0-alpha2) with Keycloak sign-in from
+`../kagent-keycloak-signin-kind/`. It adds two team namespaces with a WorkerPool each,
+Agent Substrate credential policies, and two policies so `tom` sees every namespace and
+`matt` sees only `namespace2`, with no list of other namespaces.
 
 ## Files
 
-- `kind/cluster.yaml`: Kubernetes 1.37 kind cluster, Keycloak on localhost:18090
-- `keycloak/realm-kagent.json`, `keycloak/keycloak.yaml`: realm, users, groups and mappers.
-  Passwords and the client secret are `${...}` placeholders filled from the
-  `keycloak-demo` Secret at import time. No credentials are stored in this folder.
-- `yaml/kagent-values.yaml`: OIDC and `enterprise.rbac.groupsClaim` values for `kagent install`
 - `yaml/namespace1-risk.yaml`, `yaml/namespace2-payments.yaml`: ServiceAccount,
   WorkerPool, Harness, ModelConfig and Agent per team namespace. Each WorkerPool has an
   optional, commented-out `spec.template.resources` block for per-team CPU and memory
@@ -29,11 +25,16 @@ namespace and `matt` sees only `namespace2`, with no list of other namespaces.
 
 ## Prerequisites
 
-`kind` v0.32.0+, `kubectl`, `helm` 3, `yq` 4, `jq`, the Solo Enterprise `kagent`
-CLI 2026.11.2, `KAGENT_LICENSE_KEY`, `AGENTGATEWAY_LICENSE_KEY` and `ANTHROPIC_API_KEY`.
+1. Part 1 of the install series, `../kagent-enterprise-poc-kind/` (the kind cluster `kagent`).
+2. Part 3, `../kagent-keycloak-signin-kind/` (realm `kagent`, users `tom` and `matt`,
+   `groupsClaim: groups`, UI on http://localhost:18093).
+
+Then `kubectl`, `helm` 3, `yq` 4, `jq`, `curl` and `ANTHROPIC_API_KEY`. Point kubectl at the
+POC cluster with `export KUBECONFIG=$PWD/../kagent-enterprise-poc-kind/kubeconfig`.
 
 Companion KB: [kagent UI RBAC and running agents in separate namespaces](https://mastertheagent.com/solo/kagent-ui-rbac-namespaces/).
 
 ## Status
 
-Built and walked end to end on kind on 9 Dec 2026. See `evidence/verification.md`.
+First built on its own kind cluster with 2026.11.2 on 9 Dec 2026, then run again end to end on
+the POC cluster with 2026.12.0 on 9 Dec 2026. See `evidence/verification.md`.
