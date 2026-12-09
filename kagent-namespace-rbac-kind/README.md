@@ -18,7 +18,7 @@ Agent Substrate credential policies, and two policies so `tom` sees every namesp
 - `yaml/namespace1-risk.yaml`, `yaml/namespace2-payments.yaml`: ServiceAccount,
   WorkerPool, Harness, ModelConfig and Agent per team namespace. Each WorkerPool has an
   optional, commented-out `spec.template.resources` block for per-team CPU and memory
-  limits. The tested run did not set it.
+  limits. This lab doesn't set it.
 - `yaml/substrate-namespace-policies.yaml`: the Agent Substrate credential policy list
 - `yaml/01-platform-admins.yaml`: apply first, it ends open access
 - `yaml/02-team-payments.yaml`: Matt's policy, deliberately without `kagent:system-namespaces`

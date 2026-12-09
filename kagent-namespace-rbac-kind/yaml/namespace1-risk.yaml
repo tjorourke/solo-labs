@@ -24,8 +24,8 @@ spec:
   workerImage: us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-gvisor:v1.1.0-alpha2-c5e788ef
   template:
     serviceAccountName: namespace1-worker
-    # Optional: CPU and memory for each worker pod in this team's pool. The tested run
-    # did not set these. The values are the example from the Solo docs (Tune Agent
+    # Optional: CPU and memory for each worker pod in this team's pool. This lab
+    # does not set these. The values are the example from the Solo docs (Tune Agent
     # Substrate, "Set resource requests on Workers"); size them for your workloads.
     # resources:
     #   requests:
