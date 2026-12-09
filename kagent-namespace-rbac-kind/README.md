@@ -20,7 +20,9 @@ namespace and `matt` sees only `namespace2`, with no list of other namespaces.
   `keycloak-demo` Secret at import time. No credentials are stored in this folder.
 - `yaml/kagent-values.yaml`: OIDC and `enterprise.rbac.groupsClaim` values for `kagent install`
 - `yaml/namespace1-risk.yaml`, `yaml/namespace2-payments.yaml`: ServiceAccount,
-  WorkerPool, Harness, ModelConfig and Agent per team namespace
+  WorkerPool, Harness, ModelConfig and Agent per team namespace. Each WorkerPool has an
+  optional, commented-out `spec.template.resources` block for per-team CPU and memory
+  limits. The tested run did not set it.
 - `yaml/substrate-namespace-policies.yaml`: the Agent Substrate credential policy list
 - `yaml/01-platform-admins.yaml`: apply first, it ends open access
 - `yaml/02-team-payments.yaml`: Matt's policy, deliberately without `kagent:system-namespaces`
@@ -29,6 +31,8 @@ namespace and `matt` sees only `namespace2`, with no list of other namespaces.
 
 `kind` v0.32.0+, `kubectl`, `helm` 3, `yq` 4, `jq`, the Solo Enterprise `kagent`
 CLI 2026.11.2, `KAGENT_LICENSE_KEY`, `AGENTGATEWAY_LICENSE_KEY` and `ANTHROPIC_API_KEY`.
+
+Companion KB: [kagent UI RBAC and running agents in separate namespaces](https://mastertheagent.com/solo/kagent-ui-rbac-namespaces/).
 
 ## Status
 
