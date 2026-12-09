@@ -1,0 +1,13 @@
+# The weather sample. An Agent is an AgentTemplate (behaviour) plus a Harness (runtime).
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: weather-agent
+  namespace: kagent
+  labels: {app.kubernetes.io/part-of: kagent-seed}
+spec:
+  template:
+    ref:
+      name: weather-template
+  harnessRef:
+    name: kagent-default

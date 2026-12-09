@@ -1,0 +1,28 @@
+# Password authentication to the in-cluster PostgreSQL (compatibility mode cannot use
+# certificate authentication). The two Secrets are created in step 4.
+database:
+  postgres:
+    ownerConnectionStringSecretRef:
+      name: kagent-postgres-owner
+      key: ownerConnectionString
+    readWriteConnectionStringSecretRef:
+      name: kagent-postgres-readwrite
+      key: readWriteConnectionString
+    clientCertificate:
+      enabled: false
+config:
+  database:
+    owner:
+      role: kagent_owner
+    readWrite:
+      role: kagent_readwrite
+    schema: kagent
+    pool:
+      maxConns: 20
+      minConns: 2
+      maxConnIdleTime: 1800s
+      maxConnLifetime: 3600s
+enterprise:
+  database:
+    postgres:
+      schema: enterprise

@@ -1,0 +1,5 @@
+ateCa:
+  enabled: true                   # the ate-ca issuer signs workload certificates (compatibility mode)
+postgresClients:
+  - kagent/kagent-controller=kagent_owner_user
+  - kagent/kagent-controller=kagent_readwrite_user

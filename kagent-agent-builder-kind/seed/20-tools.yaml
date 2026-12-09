@@ -1,0 +1,13 @@
+# The weather MCP server as a kagent tool server. kagent-tool-server comes with the
+# chart because kagent-tools is enabled in kagent-values.yaml.
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: weather-mcp
+  namespace: kagent
+  labels: {app.kubernetes.io/part-of: kagent-seed}
+spec:
+  description: Current weather, hourly forecasts, air quality and time zones for any city, from Open-Meteo.
+  protocol: STREAMABLE_HTTP
+  url: http://weather-mcp.weather-mcp.svc.cluster.local:8080/mcp
+  timeout: 30s

@@ -1,0 +1,51 @@
+# AgentTemplates hold the behaviour: model, system prompt and tools.
+# Agent Builder lists them and can copy their tools and skills.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: weather-template
+  namespace: kagent
+  labels: {app.kubernetes.io/part-of: kagent-seed}
+spec:
+  description: Answers weather and air-quality questions for any city using the weather MCP server.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: |
+    You are a friendly weather assistant. Always call a weather tool for live data
+    rather than guessing. Use get_current_weather for "now" questions and
+    get_weather_details for forecasts or a date range. Give temperatures in °C,
+    say which city you looked up, and keep answers to a few sentences.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: weather-mcp
+        tools:
+          - get_current_weather
+          - get_weather_details
+          - get_air_quality
+          - get_current_datetime
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: k8s-readonly-template
+  namespace: kagent
+  labels: {app.kubernetes.io/part-of: kagent-seed}
+spec:
+  description: Read-only Kubernetes helper that lists resources and reads pod logs.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: |
+    You are a read-only Kubernetes assistant. Use the tools to look at the live
+    cluster before answering. Never suggest you changed anything.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - k8s_get_resources
+          - k8s_get_pod_logs
+          - k8s_get_events
+          - k8s_describe_resource

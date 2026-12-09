@@ -1,0 +1,26 @@
+global:
+  cluster: agent-builder          # telemetry cluster name, set once
+  licensing:
+    createSecret: false           # read the enterprise-kagent-license Secret from step 6
+controller:
+  substrateClientCertificate:
+    enabled: true
+enterprise:
+  substrate:
+    usePodCertificateAPI: false   # certificate compatibility mode (Kubernetes 1.35)
+    ateCAAgentImage: "us-docker.pkg.dev/solo-public/substrate-enterprise/atecaagent:v1.1.0-alpha2-c5e788ef"
+substrateWorkerPool:
+  create: true
+  workerImage: "us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-gvisor:v1.1.0-alpha2-c5e788ef"
+harnesses:
+  enabled: true                   # kagent-default, claude-default, codex-default
+providers:
+  default: anthropic              # default-model-config uses Anthropic
+kagent-tools:
+  enabled: true                   # kagent-tool-server, used by k8s-readonly-template
+agentevals:
+  enabled: true
+  judge:
+    defaultModelConfig: default-model-config
+    secretNames:
+      - kagent-anthropic

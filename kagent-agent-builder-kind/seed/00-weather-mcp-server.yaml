@@ -1,0 +1,49 @@
+# In-cluster weather MCP server: isdaniel/mcp_weather_server 0.6.1 (Open-Meteo, no API key),
+# built from weather-mcp-image/Dockerfile and pushed to the local registry.
+# Speaks MCP Streamable HTTP on :8080/mcp.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: weather-mcp
+  labels:
+    app.kubernetes.io/part-of: kagent-seed
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: weather-mcp
+  namespace: weather-mcp
+  labels: {app: weather-mcp, app.kubernetes.io/part-of: kagent-seed}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: weather-mcp}}
+  template:
+    metadata:
+      labels: {app: weather-mcp}
+    spec:
+      containers:
+        - name: server
+          image: localhost:5001/weather-mcp:0.6.1-mcp1
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8080, name: http}]
+          readinessProbe:
+            tcpSocket: {port: 8080}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: weather-mcp
+  namespace: weather-mcp
+  labels: {app.kubernetes.io/part-of: kagent-seed}
+spec:
+  selector: {app: weather-mcp}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      appProtocol: http

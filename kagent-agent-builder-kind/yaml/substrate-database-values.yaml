@@ -1,0 +1,6 @@
+postgres:
+  ownerRole: substrate_owner
+  readWriteRole: substrate_readwrite
+  schema: substrate
+  clientCertificates:
+    enabled: false

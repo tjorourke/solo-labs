@@ -1,0 +1,4 @@
+# Written while you run the lab. The key in certs/ is private.
+certs/
+run-logs/
+.kagent-login.json*

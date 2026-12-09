@@ -1,0 +1,4 @@
+usePodCertificateAPI: false
+preview:                          # must match the substrate release
+  - PerTemplateSnapshotLocation
+  - GoldenEgressPolicy

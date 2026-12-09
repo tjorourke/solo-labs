@@ -1,0 +1,24 @@
+# A kagent-runtime Harness with context compaction (shape from
+# docs.solo.io/kagent/latest/agents/context-management/). Same WorkerPool and
+# snapshot location as the chart's kagent-default Harness.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: demo-kagent-compaction
+  namespace: kagent
+  labels: {app.kubernetes.io/part-of: kagent-seed}
+spec:
+  kagent:
+    compaction:
+      compactionInterval: 5
+      overlapSize: 2
+      tokenThreshold: 24000
+      eventRetentionSize: 10
+      summarizer:
+        modelConfigRef:
+          name: default-model-config
+  substrate:
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+    workerPoolRef:
+      name: kagent-default
