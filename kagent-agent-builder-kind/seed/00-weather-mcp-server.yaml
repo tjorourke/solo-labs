@@ -1,5 +1,5 @@
 # In-cluster weather MCP server: isdaniel/mcp_weather_server 0.6.1 (Open-Meteo, no API key),
-# built from weather-mcp-image/Dockerfile and pushed to the local registry.
+# built from weather-mcp-image/Dockerfile and loaded into the kind nodes (steps/01-image.sh).
 # Speaks MCP Streamable HTTP on :8080/mcp.
 apiVersion: v1
 kind: Namespace

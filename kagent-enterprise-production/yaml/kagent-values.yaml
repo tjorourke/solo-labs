@@ -1,5 +1,5 @@
 global:
-  cluster: agent-builder          # telemetry cluster name, set once
+  cluster: kagent-prod            # telemetry cluster name, set once
   licensing:
     createSecret: false           # read the enterprise-kagent-license Secret from step 6
 controller:

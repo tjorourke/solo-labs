@@ -1,4 +1,4 @@
-kubectl create secret generic kagent-rustfs-credentials -n ate-system \
+kapply create secret generic kagent-rustfs-credentials -n ate-system \
   --from-literal=AWS_ACCESS_KEY_ID=rustfsadmin \
   --from-literal=AWS_SECRET_ACCESS_KEY=rustfsadmin
 

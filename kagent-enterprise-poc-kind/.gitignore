@@ -1,0 +1,6 @@
+# Written while you run the lab
+kubeconfig
+kagent-cli-config.yaml
+bin/
+run/
+.kagent-login.json*

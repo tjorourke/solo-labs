@@ -1,0 +1,5 @@
+# The only values this lab changes. Everything else is the default that `kagent install` sets.
+global:
+  cluster: kagent        # the cluster name that telemetry records
+kagent-tools:
+  enabled: true          # the kagent-tool-server MCP server, which Part 2 uses for datetime_get_current_time

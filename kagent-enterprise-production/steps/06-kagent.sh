@@ -1,8 +1,8 @@
-kubectl create secret generic enterprise-kagent-license -n kagent \
+kapply create secret generic enterprise-kagent-license -n kagent \
   --from-literal=enterprise-kagent-license-key="$KAGENT_LICENSE_KEY"
-kubectl create secret generic kagent-anthropic -n kagent \
+kapply create secret generic kagent-anthropic -n kagent \
   --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
-kubectl label namespace kagent ate.dev/api-access=true
+kubectl label namespace kagent ate.dev/api-access=true --overwrite
 
 helm upgrade --install kagent \
   oci://us-docker.pkg.dev/solo-public/kagent-enterprise-helm/charts/kagent-enterprise \

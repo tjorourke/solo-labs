@@ -1,0 +1,11 @@
+# Kubernetes 1.37 serves the PodCertificateRequest and ClusterTrustBundle APIs that
+# Agent Substrate needs, so the cluster needs no feature gates and no trust material.
+# The Solo docs ask for kind v0.32.0 or later for a 1.37 cluster.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: kagent
+nodes:
+- role: control-plane
+  image: kindest/node:v1.37.0
+- role: worker
+  image: kindest/node:v1.37.0
