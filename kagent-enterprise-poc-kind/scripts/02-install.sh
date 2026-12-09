@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Install Solo Enterprise for kagent and Agent Substrate with the kagent CLI, including the
-# evaluation PostgreSQL database. Running it again on the same cluster upgrades in place.
+# evaluation PostgreSQL database. Running it again on the same cluster re-applies the same
+# releases. To upgrade, export the install to Helm first and follow the upgrade guide:
+# https://docs.solo.io/kagent/latest/operations/export-to-helm/
+# https://docs.solo.io/kagent/latest/operations/upgrade/
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 

@@ -26,3 +26,5 @@ run 04a-postgres.sh; run 04b-databases.sh; run 04c-secrets.sh
 run 05a-atelet.sh;  run 05b-substrate.sh; run 05-verify.sh
 run 06-kagent.sh;   run 06-verify.sh
 run 07-ui.sh;       run 07-verify.sh
+# Steps 08-publish-ui.sh and 09-oidc.sh are the production route to the UI. They need a gateway,
+# a domain and an identity provider, so you run them yourself (see the lab page).

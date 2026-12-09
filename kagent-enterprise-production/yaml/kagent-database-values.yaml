@@ -1,5 +1,6 @@
 # Password authentication to the in-cluster PostgreSQL (compatibility mode cannot use
-# certificate authentication). The two Secrets are created in step 4.
+# certificate authentication). The two Secrets are created in step 4. These are the values of the
+# PostgreSQL guide, Prepare your Helm values, Password tab.
 database:
   postgres:
     ownerConnectionStringSecretRef:
@@ -17,6 +18,7 @@ config:
     readWrite:
       role: kagent_readwrite
     schema: kagent
+    vectorEnabled: true           # long-term memory; needs the pgvector extension from databases.sql
     pool:
       maxConns: 20
       minConns: 2

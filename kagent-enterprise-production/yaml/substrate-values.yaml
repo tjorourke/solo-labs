@@ -4,11 +4,14 @@ atelet:
 preview:
   - PerTemplateSnapshotLocation
   - GoldenEgressPolicy
+global:
+  licensing:
+    createSecret: false           # the enterprise-agentgateway-license Secret is made in step 5, not by Helm
 ateApi:
   authorization:
     bootstrapOwners:
       - spiffe://cluster.local/ns/kagent/sa/kagent-controller
-      - system:serviceaccount:ate-system:ate-client
+      - system:serviceaccount:ate-system:ate-client   # kubectl-ate; the guide says the install does not need it
 atenetRouter:
   ingressAllowedSPIFFEIDs:
     - spiffe://cluster.local/ns/kagent/sa/kagent-controller

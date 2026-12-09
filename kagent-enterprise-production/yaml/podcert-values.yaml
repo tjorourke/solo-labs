@@ -1,5 +1,7 @@
 ateCa:
   enabled: true                   # the ate-ca issuer signs workload certificates (compatibility mode)
+# One entry per database user that logs in with a certificate. This lab uses passwords, so these
+# entries are not used. The install guide lists them in both credential modes.
 postgresClients:
   - kagent/kagent-controller=kagent_owner_user
   - kagent/kagent-controller=kagent_readwrite_user

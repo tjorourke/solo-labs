@@ -29,6 +29,13 @@ kubectl get workerpools,harnesses,modelconfigs -n kagent
 ready=$(kubectl get workerpool kagent-default -n kagent -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
 [ "${ready:-0}" -ge 1 ] || { echo "FAIL worker pool kagent-default has no ready worker"; fail=1; }
 
+echo "== Licence"
+# The licence state is only in the controller log. A missing or invalid key does not stop the
+# install, so this is a warning, not a failure (https://docs.solo.io/kagent/latest/setup/licensing/).
+lic=$(kubectl logs -n kagent deployment/kagent-controller -c controller 2>/dev/null | grep "SOLO LICENSE" | tail -1 || true)
+echo "${lic:-no [SOLO LICENSE] line in the controller log}"
+[[ "$lic" == *'"state":"Licensed"'* ]] || echo "WARN licence state is not Licensed"
+
 echo "== UI"
 code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${UI_PORT}/agents" || true)
 echo "http://127.0.0.1:${UI_PORT}/agents returned $code"

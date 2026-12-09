@@ -1,10 +1,16 @@
+# Values for the kagent-enterprise chart, 2026.12.0. Each group says where it comes from.
 global:
-  cluster: kagent-prod            # telemetry cluster name, set once
+  cluster: kagent-prod            # telemetry cluster name, set once (install guide, Prepare tools and values)
   licensing:
-    createSecret: false           # read the enterprise-kagent-license Secret from step 6
+    createSecret: false           # read the enterprise-kagent-license Secret from step 6 (Licensing)
 controller:
   substrateClientCertificate:
     enabled: true
+  replicas: 3                     # Operational considerations, Run multiple controller replicas
+  pdb:
+    enabled: true
+    minAvailable: 2
+    maxUnavailable: null          # the two budget values are mutually exclusive
 enterprise:
   substrate:
     usePodCertificateAPI: false   # certificate compatibility mode (Kubernetes 1.35)
@@ -12,10 +18,18 @@ enterprise:
 substrateWorkerPool:
   create: true
   workerImage: "us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-gvisor:v1.1.0-alpha2-c5e788ef"
+  template:
+    resources:                    # Tune Agent Substrate, Set resource requests on Workers
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: "2"
+        memory: 4Gi
 harnesses:
   enabled: true                   # kagent-default, claude-default, codex-default
 providers:
-  default: anthropic              # default-model-config uses Anthropic
+  default: anthropic              # default-model-config uses Anthropic; the key is in the kagent-anthropic Secret
 kagent-tools:
   enabled: true                   # kagent-tool-server, used by k8s-readonly-template
 agentevals:
@@ -24,3 +38,8 @@ agentevals:
     defaultModelConfig: default-model-config
     secretNames:
       - kagent-anthropic
+clickhouse:
+  persistentVolume:               # the bundled ClickHouse keeps traces in an emptyDir otherwise
+    enabled: true
+    storageClass: standard        # kind's default StorageClass; use one that exists on your cluster
+    size: 20Gi
