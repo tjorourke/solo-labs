@@ -1,0 +1,130 @@
+# What Agent Builder and the New MCP server form stored, exported with kubectl get -o yaml
+# and stripped of status, uid, managedFields, resourceVersion, generation and creationTimestamp.
+# Schedules are not here: kagent keeps them in its database, not in Kubernetes.
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: weather-mcp
+  namespace: kagent
+spec:
+  description: ""
+  protocol: STREAMABLE_HTTP
+  terminateOnClose: true
+  timeout: 30s
+  url: http://weather-mcp.weather-mcp.svc.cluster.local:8080/mcp
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  annotations:
+    kagent.dev/agent-builder-publication: 8ae1133e-b1dd-4c88-858c-5efcb16aa845
+  name: weather-template
+  namespace: kagent
+spec:
+  description: Answers weather and air-quality questions for any city using the weather MCP server.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: You are a friendly weather assistant. Always call a weather tool for live data rather than guessing. Use get_current_weather for "now" questions and get_weather_details for forecasts or a date range. Give temperatures in °C, say which city you looked up, and keep answers to a few sentences.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: weather-mcp
+        tools:
+          - get_current_weather
+          - get_weather_details
+          - get_air_quality
+          - get_current_datetime
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  annotations:
+    kagent.dev/agent-builder-publication: 8ae1133e-b1dd-4c88-858c-5efcb16aa845
+  name: weather-agent
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    ref:
+      name: weather-template
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  annotations:
+    kagent.dev/agent-builder-publication: 6e66531d-cdc8-4678-9fba-fa10dacf3302
+  name: weekend-weather-planner
+  namespace: kagent
+spec:
+  description: Plans a day out in the UK, checking the live weather through the weather-template subagent.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: |-
+    You help people plan a day out in the UK.
+    1. Use datetime_get_current_time to work out today's date, so "tomorrow" or "Saturday" means the right day.
+    2. Hand every weather question to the weather-template tool. Never guess the weather yourself.
+    3. Reply with the weather for the place and time asked about, what to wear or bring, and one sentence on whether the plan still works. Keep it short.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - datetime_get_current_time
+    - subAgent:
+        description: Use for any current weather, forecast or air-quality question about a place. Give it the town and the day.
+        name: weather-template
+        templateRef:
+          name: weather-template
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  annotations:
+    kagent.dev/agent-builder-publication: 6e66531d-cdc8-4678-9fba-fa10dacf3302
+  name: weekend-weather-planner
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    ref:
+      name: weekend-weather-planner
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  annotations:
+    kagent.dev/agent-builder-publication: cb974643-9467-4531-bdb6-179eaa04519b
+  name: commute-weather-assistant
+  namespace: kagent
+spec:
+  description: Provides weather information for a commuter travelling from Upper Warlingham to London Bridge, including current conditions, forecasts and alerts.
+  modelConfig:
+    name: default-model-config
+  systemPrompt: You are a weather assistant for a commuter travelling from Upper Warlingham to London Bridge by train. Provide concise, practical information about current conditions, forecasts and weather alerts relevant to their commute. Help them decide what to wear and whether to expect delays from the weather. Keep responses brief and focused.
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: weather-mcp
+        tools:
+          - get_current_weather
+          - get_weather_byDateTimeRange
+          - get_air_quality
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  annotations:
+    kagent.dev/agent-builder-publication: cb974643-9467-4531-bdb6-179eaa04519b
+  name: commute-weather-assistant
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    ref:
+      name: commute-weather-assistant

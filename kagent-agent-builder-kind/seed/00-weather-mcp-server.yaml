@@ -1,19 +1,16 @@
-# In-cluster weather MCP server: isdaniel/mcp_weather_server 0.6.1 (Open-Meteo, no API key),
-# built from weather-mcp-image/Dockerfile and loaded into the kind nodes (steps/01-image.sh).
-# Speaks MCP Streamable HTTP on :8080/mcp.
+# Weather MCP server: isdaniel/mcp_weather_server 0.6.1 on python:3.12-slim, MCP SDK pinned below 2.0.
+# Same manifest as steps/01-weather-mcp.sh. Speaks MCP Streamable HTTP on :8080/mcp.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: weather-mcp
-  labels:
-    app.kubernetes.io/part-of: kagent-seed
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: weather-mcp
   namespace: weather-mcp
-  labels: {app: weather-mcp, app.kubernetes.io/part-of: kagent-seed}
+  labels: {app: weather-mcp}
 spec:
   replicas: 1
   selector: {matchLabels: {app: weather-mcp}}
@@ -21,15 +18,25 @@ spec:
     metadata:
       labels: {app: weather-mcp}
     spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 65532}
       containers:
         - name: server
-          image: localhost:5001/weather-mcp:0.6.1-mcp1
-          imagePullPolicy: IfNotPresent
+          image: python:3.12-slim
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PYTHONPATH, value: /tmp/pkgs}
+          command: ["sh", "-c"]
+          args:
+            - >-
+              pip install --quiet --no-cache-dir --target /tmp/pkgs
+              "mcp_weather_server==0.6.1" "mcp>=1.25,<2" starlette uvicorn &&
+              exec python -m mcp_weather_server --mode streamable-http
+              --host 0.0.0.0 --port 8080 --stateless
           ports: [{containerPort: 8080, name: http}]
           readinessProbe:
             tcpSocket: {port: 8080}
-            initialDelaySeconds: 3
             periodSeconds: 5
+            failureThreshold: 60
           resources:
             requests: {cpu: 50m, memory: 128Mi}
             limits: {memory: 512Mi}
@@ -39,11 +46,6 @@ kind: Service
 metadata:
   name: weather-mcp
   namespace: weather-mcp
-  labels: {app.kubernetes.io/part-of: kagent-seed}
 spec:
   selector: {app: weather-mcp}
-  ports:
-    - name: http
-      port: 8080
-      targetPort: 8080
-      appProtocol: http
+  ports: [{name: http, port: 8080, targetPort: 8080}]
