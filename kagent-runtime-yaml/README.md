@@ -8,7 +8,7 @@ Point it at a running Solo Enterprise for kagent 2026.12.0 install with Agent Su
 `../kagent-enterprise-poc-kind/`.
 
 The page has the YAML, a short field table for each resource with docs and Go type
-links, and the command output from a live cluster.
+links, and the command output.
 
 ## Files
 
