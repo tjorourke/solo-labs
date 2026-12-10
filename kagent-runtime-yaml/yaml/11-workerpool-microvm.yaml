@@ -1,26 +1,21 @@
-# WorkerPool for the microvm sandbox class. Every Actor on this pool runs in its own KVM guest.
 # The nodes need /dev/kvm: bare metal, or a cloud instance with nested virtualisation.
-# kind on a laptop has no KVM, so on kind this pool is admitted but its pods stay Pending.
-apiVersion: ate.dev/v1                  # Agent Substrate API group and version.
-kind: WorkerPool                        # Namespaced.
+apiVersion: ate.dev/v1
+kind: WorkerPool
 metadata:
-  name: lab-microvm                     # The name that a Harness or SandboxTemplate puts in spec.substrate.workerPoolRef.name.
-  namespace: kagent                     # Same namespace as the Harnesses and SandboxTemplates that use it.
-  labels:                               # Labels on the pool itself.
-    kagent.dev/worker-pool-name: lab-microvm       # kagent selects the pool by these two labels.
+  name: lab-microvm
+  namespace: kagent
+  labels:
+    kagent.dev/worker-pool-name: lab-microvm
     kagent.dev/worker-pool-namespace: kagent
 spec:
-  replicas: 1                           # Required. Number of worker pods. One per KVM node is the usual start.
-  workerImage: us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-microvm:v1.1.0-alpha2-c5e788ef  # Required. ateworker-microvm serves the microvm class. A build for the other class never registers a worker.
-  sandboxClasses:                       # Required. Exactly one entry.
-    - name: microvm                     # Required. microvm here, so the worker pod gets the KVM and vhost device mounts.
-      configRef:                        # Optional.
-        name: microvm                   # The SandboxConfig that ate-setup created. Its class must match name above.
-  template:                             # Optional. Scheduling and resources for the worker pods.
-    resources:                          # Optional, but set it. A worker advertises its LIMITS as its capacity, and every sandbox or
-                                         # agent Actor needs room inside that capacity: the same lesson as 10-workerpool-gvisor.yaml.
-                                         # requests 1 CPU / 2Gi, limits 4 CPU / 8Gi leaves room for a microVM guest (which needs its
-                                         # own CPU and RAM on top of the kata-agent/cloud-hypervisor/virtiofsd processes) plus the Harness.
+  replicas: 1
+  workerImage: us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-microvm:v1.1.0-alpha2-c5e788ef
+  sandboxClasses:
+    - name: microvm
+      configRef:
+        name: microvm
+  template:
+    resources:
       requests:
         cpu: "1"
         memory: 2Gi

@@ -1,53 +1,24 @@
-# Harness, kagent type: runs kagent's built-in Go engine. This one turns on context compaction.
-# A Harness is "what executes the agent and where". It has no status: read the Agent that uses it.
-apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
-kind: Harness                           # Namespaced.
-metadata:
-  name: lab-kagent                      # An Agent selects this with spec.harnessRef.name.
-  namespace: kagent
-spec:
-  kagent:                               # Exactly one of kagent, codex, claude, byo.
-    compaction:                         # Optional. Summarises older session events so the prompt stays small.
-      compactionInterval: 5             # Sliding window: summarise every 5 completed user invocations. Minimum 1.
-      overlapSize: 2                    # Sliding window: pull 2 compacted invocations into the next window. Needs compactionInterval.
-      tokenThreshold: 24000             # Tail retention: summarise once the prompt passes this many tokens. Needs eventRetentionSize.
-      eventRetentionSize: 10            # Tail retention: keep this many recent events uncompacted. Needs tokenThreshold.
-      summarizer:                       # Optional. Omit it and the agent's own model writes the summaries.
-        modelConfigRef:                 # Optional. A ModelConfig that writes the summaries.
-          name: default-model-config    # Required inside modelConfigRef. A ModelConfig in this namespace unless you set namespace.
-        promptTemplate: |               # Optional. Replaces the default prompt. Must contain {conversation_history}.
-          Summarise the conversation below so the agent can carry on. Keep names, numbers and decisions.
-          {conversation_history}
-  env:                                  # Optional. Literal environment variables for the agent process. No secret sources.
-    - name: OTEL_BSP_SCHEDULE_DELAY     # Required. Name of the variable. Certificate-trust variables are reserved.
-      value: "2000"                     # Required. A literal string, which may be empty.
-  # workload:                           # Optional for kagent, codex and claude. Omit it to run the image that ships with the release.
-  #   image: <registry>/golang-adk@sha256:<digest>   # Must be pinned by digest.
-  #   command: ["/app"]                 # Optional for the kagent harness only.
-  #   args: ["--flag"]                  # Optional for the kagent and byo harnesses.
-  substrate:                            # Required.
-    workerPoolRef:                      # Required. The WorkerPool that runs this Harness's Actors.
-      name: lab-gvisor                  # Required. A WorkerPool in this namespace.
-    snapshotPolicy:                     # Required.
-      location: s3://ate-snapshots/kagent/   # Required. Bucket and prefix for Actor snapshots. The bundled store is not durable.
----
-# A second kagent Harness with long-term memory. Memory needs PostgreSQL with the pgvector extension.
-# On the evaluation database that kagent install creates, every turn on this Harness fails with
-# 'relation "memory" does not exist'. Point kagent at your own pgvector database first.
 apiVersion: api.kagent.dev/v1alpha3
 kind: Harness
 metadata:
-  name: lab-kagent-memory
+  name: lab-kagent
   namespace: kagent
 spec:
   kagent:
-    memory:                             # Optional. Only the kagent harness takes it.
-      modelConfigRef:                   # Required inside memory. The embedding model.
-        name: lab-embedding             # Required. A ModelConfig in this namespace unless you set namespace.
-        # group: api.kagent.dev         # Optional. Defaults to api.kagent.dev.
-        # kind: ModelConfig             # Optional. Defaults to ModelConfig.
-        # namespace: kagent             # Optional. Empty means the Harness namespace.
-      ttlDays: 30                       # Optional. Days a memory stays valid. Minimum 1. The server defaults to 15.
+    compaction:
+      compactionInterval: 5
+      overlapSize: 2
+      tokenThreshold: 24000
+      eventRetentionSize: 10
+      summarizer:
+        modelConfigRef:
+          name: default-model-config
+        promptTemplate: |
+          Summarise the conversation below so the agent can carry on. Keep names, numbers and decisions.
+          {conversation_history}
+  env:
+    - name: OTEL_BSP_SCHEDULE_DELAY
+      value: "2000"                     # Literal values only. Secret sources are not supported.
   substrate:
     workerPoolRef:
       name: lab-gvisor

@@ -1,26 +1,25 @@
-# One Agent per harness. An Agent is an AgentTemplate (behaviour) plus a Harness (runtime).
-apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
-kind: AgentTemplate                     # Namespaced. Prompt, model and tools. It never names a Harness.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
 metadata:
   name: lab-assistant-template
   namespace: kagent
 spec:
-  description: A short-answer assistant for the runtime lab   # Shown in lists and the agent card.
-  modelConfig:                          # Required for the kagent, codex and claude harnesses.
-    name: default-model-config          # The ModelConfig the install created.
-  systemPrompt: You are a concise assistant. Answer in two sentences or fewer.   # The agent's instructions.
+  description: A short-answer assistant for the runtime lab
+  modelConfig:
+    name: default-model-config
+  systemPrompt: You are a concise assistant. Answer in two sentences or fewer.
 ---
 apiVersion: api.kagent.dev/v1alpha3
-kind: Agent                             # Namespaced. Pairs one AgentTemplate with one Harness.
+kind: Agent
 metadata:
   name: lab-kagent-agent
   namespace: kagent
 spec:
-  template:                             # Which behaviour to run.
+  template:
     ref:
-      name: lab-assistant-template      # An AgentTemplate in this namespace.
-  harnessRef:                           # Which runtime to run it on.
-    name: lab-kagent                    # A Harness in this namespace.
+      name: lab-assistant-template
+  harnessRef:
+    name: lab-kagent
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate
@@ -29,7 +28,7 @@ metadata:
   namespace: kagent
 spec:
   modelConfig:
-    name: lab-codex-model               # Codex needs an OpenAI ModelConfig with apiFormat: responses.
+    name: lab-codex-model
   systemPrompt: You are a concise, helpful coding assistant.
 ---
 apiVersion: api.kagent.dev/v1alpha3
@@ -51,7 +50,7 @@ metadata:
   namespace: kagent
 spec:
   modelConfig:
-    name: lab-claude-model              # Claude needs an Anthropic or Bedrock ModelConfig.
+    name: lab-claude-model
   systemPrompt: You are a concise, helpful coding assistant.
 ---
 apiVersion: api.kagent.dev/v1alpha3

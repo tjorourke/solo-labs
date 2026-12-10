@@ -1,22 +1,19 @@
-# SandboxTemplates: what a standalone Sandbox starts from. A caller picks one by namespace and name.
-apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
-kind: SandboxTemplate                   # Namespaced. kagent prepares a snapshot of it and reports Ready.
+apiVersion: api.kagent.dev/v1alpha3
+kind: SandboxTemplate
 metadata:
   name: lab-python
   namespace: kagent
 spec:
-  workload:                             # Required. Selects the immutable tools image.
-    image: docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7   # Required. Pinned by sha256 digest. Use the index digest for multi-arch images.
-  env:                                  # Optional. Literal environment defaults for every process in the Sandbox.
-    - name: LANG                        # Required. Name of the variable.
-      value: C.UTF-8                    # Required. A literal string. Secret sources are rejected.
-  substrate:                            # Required.
-    workerPoolRef:                      # Required.
-      name: lab-gvisor                  # Required. The WorkerPool that runs the Sandboxes. The pool decides the sandbox class.
-    snapshotPolicy:                     # Required.
-      location: s3://ate-snapshots/kagent/   # Required. Where the Sandbox's snapshots go.
-  # egressPolicyRefs:                   # Optional. Up to 16 EgressPolicies in this namespace. Omit it and the Sandbox has no outbound access.
-  #   - name: allow-pypi                # Name of an EgressPolicy.
+  workload:
+    image: docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7   # Pin by sha256 digest.
+  env:
+    - name: LANG
+      value: C.UTF-8
+  substrate:
+    workerPoolRef:
+      name: lab-gvisor
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: SandboxTemplate
@@ -25,12 +22,11 @@ metadata:
   namespace: kagent
 spec:
   workload:
-    image: docker.io/library/python:3.13@sha256:80f8a540be36b8fb1251fea043e42ce01539c45232e5d7b032d79f9b0dcb3efc   # The full python image, because the workspace needs git in the image.
-  workspace:                            # Optional. Starts every Sandbox from a Git checkout in /data/workspace.
-    repositories:                       # Optional. At most one entry.
-      - url: https://github.com/octocat/Hello-World.git   # Required. HTTPS only.
-        ref: 7fd1a60b01f91b314f59955a4e4d4e80d8edf11d      # Required. Branch, tag or full commit SHA.
-        # credentialRef: {name: github-git, key: authorization}   # Optional. Same shape as on the Agent.
+    image: docker.io/library/python:3.13@sha256:80f8a540be36b8fb1251fea043e42ce01539c45232e5d7b032d79f9b0dcb3efc   # The full Python image, which includes git for the workspace checkout.
+  workspace:
+    repositories:
+      - url: https://github.com/octocat/Hello-World.git
+        ref: 7fd1a60b01f91b314f59955a4e4d4e80d8edf11d
   substrate:
     workerPoolRef:
       name: lab-gvisor

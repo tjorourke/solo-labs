@@ -1,39 +1,24 @@
-# ModelConfigs for the codex and claude harnesses and for agent memory.
-# default-model-config (Anthropic, from the install) is used by the kagent harness agents, so it is not repeated here.
-# These read keys from the Secrets kagent-openai and kagent-anthropic, which you create once with kubectl create secret.
-apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
-kind: ModelConfig                       # Namespaced. Tells kagent which model to call and where its key lives.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
 metadata:
-  name: lab-codex-model                 # Referenced by the codex AgentTemplate.
+  name: lab-codex-model
   namespace: kagent
 spec:
-  provider: OpenAI                      # Required. Which provider API to use.
-  model: gpt-5.3-codex                  # Required. The model ID. The key must be entitled to it, or the turn fails with "Codex execution failed".
-  apiKeySecret: kagent-openai           # Name of the Secret that holds the key, in this namespace.
-  apiKeySecretKey: OPENAI_API_KEY       # Key inside that Secret.
-  openAI:                               # Provider settings for OpenAI.
+  provider: OpenAI
+  model: gpt-5.3-codex
+  apiKeySecret: kagent-openai
+  apiKeySecretKey: OPENAI_API_KEY
+  openAI:
     apiFormat: responses                # The codex harness requires the responses API format.
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: ModelConfig
 metadata:
-  name: lab-claude-model                # Referenced by the claude AgentTemplate.
+  name: lab-claude-model
   namespace: kagent
 spec:
-  provider: Anthropic                   # Required.
-  model: claude-sonnet-5                # Required. Any Anthropic model ID your key can use.
-  apiKeySecret: kagent-anthropic        # The Secret that the install already created.
-  apiKeySecretKey: ANTHROPIC_API_KEY    # Key inside that Secret.
-  anthropic: {}                         # Provider block. The claude harness accepts only baseUrl here.
----
-apiVersion: api.kagent.dev/v1alpha3
-kind: ModelConfig
-metadata:
-  name: lab-embedding                   # The embedding model for long-term memory.
-  namespace: kagent
-spec:
-  provider: OpenAI                      # Required.
-  model: text-embedding-3-small         # An embedding model, not a chat model. kagent stores memories as 768-dimension vectors.
-  apiKeySecret: kagent-openai
-  apiKeySecretKey: OPENAI_API_KEY
-  openAI: {}                            # Provider block, no settings needed.
+  provider: Anthropic
+  model: claude-sonnet-5
+  apiKeySecret: kagent-anthropic
+  apiKeySecretKey: ANTHROPIC_API_KEY
+  anthropic: {}
