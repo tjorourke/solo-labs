@@ -1,0 +1,67 @@
+# One Agent per harness. An Agent is an AgentTemplate (behaviour) plus a Harness (runtime).
+apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
+kind: AgentTemplate                     # Namespaced. Prompt, model and tools. It never names a Harness.
+metadata:
+  name: lab-assistant-template
+  namespace: kagent
+spec:
+  description: A short-answer assistant for the runtime lab   # Shown in lists and the agent card.
+  modelConfig:                          # Required for the kagent, codex and claude harnesses.
+    name: default-model-config          # The ModelConfig the install created.
+  systemPrompt: You are a concise assistant. Answer in two sentences or fewer.   # The agent's instructions.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent                             # Namespaced. Pairs one AgentTemplate with one Harness.
+metadata:
+  name: lab-kagent-agent
+  namespace: kagent
+spec:
+  template:                             # Which behaviour to run.
+    ref:
+      name: lab-assistant-template      # An AgentTemplate in this namespace.
+  harnessRef:                           # Which runtime to run it on.
+    name: lab-kagent                    # A Harness in this namespace.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: lab-codex-template
+  namespace: kagent
+spec:
+  modelConfig:
+    name: lab-codex-model               # Codex needs an OpenAI ModelConfig with apiFormat: responses.
+  systemPrompt: You are a concise, helpful coding assistant.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: lab-codex-agent
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: lab-codex-template
+  harnessRef:
+    name: lab-codex
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: lab-claude-template
+  namespace: kagent
+spec:
+  modelConfig:
+    name: lab-claude-model              # Claude needs an Anthropic or Bedrock ModelConfig.
+  systemPrompt: You are a concise, helpful coding assistant.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: lab-claude-agent
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: lab-claude-template
+  harnessRef:
+    name: lab-claude

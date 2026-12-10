@@ -1,0 +1,14 @@
+# Harness, codex type: Codex does the work. Needs an OpenAI (or Bedrock gpt-*) ModelConfig with apiFormat: responses.
+apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
+kind: Harness
+metadata:
+  name: lab-codex                       # An Agent selects this with spec.harnessRef.name.
+  namespace: kagent
+spec:
+  codex: {}                             # Exactly one of kagent, codex, claude, byo. The codex block has no settings.
+  # workload.command and workload.args are rejected on codex. workload.image is optional.
+  substrate:                            # Required.
+    workerPoolRef:
+      name: lab-gvisor                  # Required. The WorkerPool for this Harness's Actors.
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/   # Required. Where snapshots go.

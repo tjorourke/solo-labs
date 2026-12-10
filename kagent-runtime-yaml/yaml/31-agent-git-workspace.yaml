@@ -1,0 +1,21 @@
+# An Agent whose every new Session starts from a checkout of a Git repository.
+# The workspace belongs on the Agent, not the AgentTemplate, so agents that share a template can use different repositories.
+apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
+kind: Agent
+metadata:
+  name: lab-repo-agent
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: lab-claude-template         # Reuses the claude AgentTemplate from 30-agents.yaml.
+  harnessRef:
+    name: lab-claude                    # The workspace works on kagent, codex and claude harnesses. byo rejects it.
+  workspace:                            # Optional. The starting workspace. Omit it for an empty /data/workspace.
+    repositories:                       # Optional. At most one entry today.
+      - url: https://github.com/octocat/Hello-World.git   # Required. HTTPS only, no embedded credentials, no query, no fragment.
+        ref: 7fd1a60b01f91b314f59955a4e4d4e80d8edf11d      # Required. A branch, tag or full commit SHA. Use a SHA to make it reproducible.
+        # credentialRef:                # Optional. For a private repository: a Secret key that holds the whole Authorization header value.
+        #   name: github-git            # Required when credentialRef is set. A Secret in this namespace.
+        #   key: authorization          # Required when credentialRef is set. For example: Basic <base64 of user:token>.
+        #                               # optional: true is rejected.

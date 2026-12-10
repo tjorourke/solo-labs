@@ -1,0 +1,48 @@
+# An agent that writes Python and runs it in a Sandbox with no outbound access.
+# kagent-api is the RemoteMCPServer that the Helm chart creates. Its sandbox tools do the work.
+apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
+kind: AgentTemplate
+metadata:
+  name: lab-code-runner
+  namespace: kagent
+spec:
+  description: Runs Python code in a standalone Sandbox and reports the result
+  modelConfig:
+    name: default-model-config          # The ModelConfig the install created.
+  systemPrompt: |                       # Names the template, the request_id rule and the clean-up, so the model does not improvise.
+    You run Python code for the user in a standalone kagent Sandbox.
+    - Create one Sandbox per request from the lab-python SandboxTemplate in the
+      kagent namespace, with a new request_id and ttl_seconds set to 900.
+      If a call fails, retry it with the same request_id instead of creating another Sandbox.
+    - Run the program with start_sandbox_process, and pass the code as one
+      argument in the command ["python3", "-c", "<program>"]. Do not write the code to a file first.
+    - Poll get_sandbox_process until the state is PROCESS_STATE_EXITED,
+      then read the output with read_sandbox_outputs.
+    - Always delete the Sandbox with delete_sandbox before you answer, even when a step fails.
+    - Reply with the program's output and its exit code.
+  tools:                                # Optional. Bind only the sandbox tools this workflow needs.
+    - mcp:
+        server:
+          kind: RemoteMCPServer         # The kind of the server object.
+          name: kagent-api              # kagent's own MCP server. It must be in this namespace.
+        tools:                          # The tools to expose. Omit the list to expose all of them.
+          - list_sandbox_templates
+          - create_sandbox
+          - get_sandbox
+          - start_sandbox_process
+          - get_sandbox_process
+          - read_sandbox_outputs
+          - read_sandbox_file
+          - delete_sandbox
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: lab-code-runner
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: lab-code-runner             # The AgentTemplate above.
+  harnessRef:
+    name: lab-kagent                    # The sandbox tools run on the kagent harness.

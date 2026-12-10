@@ -1,0 +1,37 @@
+# WorkerPool: the set of worker pods that run your agents and sandboxes.
+# This pool uses the gvisor sandbox class, which runs on any Kubernetes node.
+apiVersion: ate.dev/v1                  # Agent Substrate API group and version.
+kind: WorkerPool                        # Namespaced. Harnesses and SandboxTemplates name it from the same namespace.
+metadata:
+  name: lab-gvisor                      # The name that a Harness or SandboxTemplate puts in spec.substrate.workerPoolRef.name.
+  namespace: kagent                     # Must be the namespace of the Harnesses and SandboxTemplates that use it.
+  labels:                               # Labels on the pool itself.
+    # kagent places an Actor on a pool by these two labels. The Helm chart sets them on the
+    # pool it creates. A pool that you create yourself must set both, matching its name and namespace.
+    kagent.dev/worker-pool-name: lab-gvisor
+    kagent.dev/worker-pool-namespace: kagent
+spec:
+  replicas: 2                           # Required. Number of worker pods. One worker reports room for 1000 Actors.
+  workerImage: us-docker.pkg.dev/solo-public/substrate-enterprise/ateworker-gvisor:v1.1.0-alpha2-c5e788ef   # Required. The worker build. ateworker-gvisor serves the gvisor class.
+  sandboxClasses:                       # Required. Exactly one entry is allowed today, and its name cannot change later.
+    - name: gvisor                      # Required. gvisor or microvm. It decides the worker pod shape.
+      configRef:                        # Optional. Which cluster-scoped SandboxConfig supplies the runtime files.
+        name: gvisor-default            # Required inside configRef. Omit configRef to use the newest SandboxConfig of this class marked as default.
+  template:                             # Optional. Metadata, scheduling and resources for the worker pods.
+    labels:                             # Optional. Added to the generated Deployment and worker pods. Keys under ate.dev are reserved.
+      lab: kagent-runtime-yaml
+    annotations:                        # Optional. Added to the generated Deployment and worker pods. Keys under ate.dev are reserved.
+      lab/purpose: "gvisor pool for the runtime lab"
+    resources:                          # Optional but set it. Without limits a worker reports its whole node as its own capacity.
+      requests:                         # Optional. What the scheduler reserves for each worker pod.
+        cpu: "1"
+        memory: 2Gi
+      limits:                           # Optional. What the worker advertises as its capacity. Each sandbox and agent needs room inside it.
+        cpu: "4"
+        memory: 8Gi
+    # The remaining template fields are optional and unset here. Each one is shown in the field table:
+    #   serviceAccountName: my-worker-sa   # Must exist in this namespace. Default is the ateworker ServiceAccount.
+    #   nodeSelector: {pool: agents}       # Keep workers on labelled nodes.
+    #   tolerations: [{key: dedicated, operator: Exists}]
+    #   priorityClassName: workers         # An existing PriorityClass.
+    #   nodeAffinity: {}                   # Standard Kubernetes node affinity.

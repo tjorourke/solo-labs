@@ -1,0 +1,18 @@
+# Harness, byo type: runs your own container image, which must implement kagent's A2A contract.
+# This one uses the minimal image that kagent tests itself against (go/core/test/byoa2a), pushed to a registry that your cluster can pull from.
+apiVersion: api.kagent.dev/v1alpha3     # kagent Enterprise API group and version.
+kind: Harness
+metadata:
+  name: lab-byo                         # An Agent selects this with spec.harnessRef.name.
+  namespace: kagent
+spec:
+  byo: {}                               # Exactly one of kagent, codex, claude, byo. No settings.
+  workload:                             # Required for byo.
+    image: <BYO_IMAGE>                    # Required for byo. Pinned by sha256 digest, for example registry/byo-a2a@sha256:<digest>.
+    command: ["/app"]                   # Required for byo. Replaces the image entrypoint. Up to 32 entries.
+    # args: []                          # Optional. Up to 64 entries.
+  substrate:                            # Required.
+    workerPoolRef:
+      name: lab-gvisor                  # Required. The WorkerPool for this Harness's Actors.
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/   # Required. Where snapshots go.
