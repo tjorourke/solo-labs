@@ -18,18 +18,20 @@ export KUBECONFIG=$PWD/kubeconfig
 # or production install, from kagent-enterprise-production/
 source steps/env.sh
 
-cd ../kagent-agent-builder-kind && source steps/01-weather-mcp.sh
+cd ../kagent-agent-builder-kind && source steps/01-weather-mcp.sh && source steps/02-worker-pool.sh
 ```
 
 | Path | What |
 |---|---|
-| `steps/01-weather-mcp.sh` | The one terminal step: runs the weather MCP server (`kubectl apply` heredoc) |
+| `steps/01-weather-mcp.sh` | Terminal step: runs the weather MCP server (`kubectl apply` heredoc) |
+| `steps/02-worker-pool.sh` | Terminal step: adds WorkerPool `lab-pool` (2 workers) and Harness `lab-pool-harness` (`kubectl apply` heredoc) |
 | `seed/00-weather-mcp-server.yaml` | Same manifest as `steps/01-weather-mcp.sh`, for reference |
+| `seed/05-worker-pool.yaml` | Same manifest as `steps/02-worker-pool.sh`, for reference |
 | `seed/20-tools.yaml` | RemoteMCPServer `weather-mcp` (what step 2 creates in the UI) |
 | `seed/50-templates.yaml` | AgentTemplates `weather-template` (what step 3 creates in the UI) and `k8s-readonly-template` (only via `setup.sh`) |
 | `seed/60-agents.yaml` | Agent `weather-agent` (what step 3 creates in the UI) |
 | `yaml/ui-created.yaml` | Exported from the cluster after doing every UI step on the page (Appendix A) |
-| `setup.sh` | Skip ahead: runs step 1, then applies `seed/20`, `50` and `60` (Appendix B) |
+| `setup.sh` | Skip ahead: runs both step 1 terminal steps, then applies `seed/20`, `50` and `60` (Appendix B) |
 
 `agent-builder-assistant` is created from the UI (Set up the assistant), so there is no YAML
 for it here. No key or password is stored in this folder.
