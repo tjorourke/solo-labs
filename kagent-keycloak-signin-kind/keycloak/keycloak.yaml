@@ -9,7 +9,7 @@ spec:
     app: keycloak
   ports:
   - name: http
-    port: 18091        # same port in the cluster and, through the port-forward, on your laptop
+    port: 18091
     targetPort: 8080
 ---
 apiVersion: apps/v1
