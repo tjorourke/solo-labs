@@ -6,9 +6,9 @@ metadata:
 spec:
   template:
     ref:
-      name: lab-claude-template
+      name: lab-assistant-template
   harnessRef:
-    name: lab-claude
+    name: lab-kagent
   workspace:
     repositories:
       - url: https://github.com/octocat/Hello-World.git
