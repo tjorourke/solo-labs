@@ -1,0 +1,8 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: lab-agentgateway-egress
+  namespace: kagent
+spec:
+  destinations:
+    - origin: http://agentgateway-proxy.agentgateway-system.svc.cluster.local

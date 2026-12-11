@@ -1,0 +1,25 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: openai
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      namespace: agentgateway-system
+      sectionName: http
+  provider: OpenAI
+  match:
+    model: gpt-4o-mini
+  policies:
+    auth:
+      secretRef:
+        name: openai-secret
+    promptGuard:
+      request:
+        - regex:
+            action: Reject
+            builtins: [CreditCard, Ssn, Email, PhoneNumber, CaSin]
+          response:
+            message: The prompt contained personally identifiable information.
+            statusCode: 403

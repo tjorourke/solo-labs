@@ -1,0 +1,26 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: lab-kagent
+  namespace: kagent
+spec:
+  kagent:
+    compaction:
+      compactionInterval: 5
+      overlapSize: 2
+      tokenThreshold: 24000
+      eventRetentionSize: 10
+      summarizer:
+        modelConfigRef:
+          name: agentgateway-model-config
+        promptTemplate: |
+          Summarise the conversation below so the agent can carry on. Keep names, numbers and decisions.
+          {conversation_history}
+  env:
+    - name: OTEL_BSP_SCHEDULE_DELAY
+      value: "2000"
+  substrate:
+    workerPoolRef:
+      name: lab-gvisor
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/

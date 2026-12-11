@@ -1,0 +1,10 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: lab-assistant-template
+  namespace: kagent
+spec:
+  description: A short-answer assistant for the runtime lab
+  modelConfig:
+    name: agentgateway-model-config
+  systemPrompt: You are a concise assistant. Answer in two sentences or fewer.

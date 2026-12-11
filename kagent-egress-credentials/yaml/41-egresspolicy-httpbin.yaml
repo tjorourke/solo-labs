@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: lab-httpbin-egress
+  namespace: kagent
+spec:
+  destinations:
+    - origin: https://httpbin.org
+      authentication:
+        header: Authorization
+        prefix: "Bearer "
+        secretKeyRef:
+          name: lab-httpbin-cred
+          key: token
