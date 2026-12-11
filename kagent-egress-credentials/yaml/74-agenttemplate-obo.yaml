@@ -1,0 +1,24 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: lab-obo-template
+  namespace: kagent
+spec:
+  description: Answers questions through the OBO model route
+  modelConfig:
+    group: kagent-enterprise.solo.io
+    kind: EnterpriseModelConfig
+    name: agentgateway-model-config-obo
+  systemPrompt: You are a concise assistant. Answer in two sentences or fewer.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: lab-obo-agent
+  namespace: kagent
+spec:
+  harnessRef:
+    name: lab-kagent
+  template:
+    ref:
+      name: lab-obo-template

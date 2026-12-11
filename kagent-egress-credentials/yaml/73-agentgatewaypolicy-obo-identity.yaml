@@ -1,0 +1,35 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: obo-identity
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-proxy
+      sectionName: obo
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777
+          audiences:
+            - http://agentgateway-proxy.agentgateway-system.svc.cluster.local:8090
+          jwks:
+            remote:
+              url: http://enterprise-agentgateway.agentgateway-system.svc.cluster.local:7777/.well-known/jwks.json
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - 'jwt.preferred_username == "tom"'
+  frontend:
+    accessLog:
+      attributes:
+        add:
+          - { name: obo.sub, expression: 'default(jwt.sub, "")' }
+          - { name: obo.user, expression: 'default(jwt.preferred_username, "")' }
+          - { name: obo.act_sub, expression: 'has(jwt.act) ? jwt.act.sub : ""' }
+          - { name: obo.aud, expression: 'default(jwt.aud, "")' }
+          - { name: obo.iss, expression: 'default(jwt.iss, "")' }

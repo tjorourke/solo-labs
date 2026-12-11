@@ -1,0 +1,17 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: openai-obo
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      namespace: agentgateway-system
+      sectionName: obo
+  provider: OpenAI
+  match:
+    model: gpt-4o-mini
+  policies:
+    auth:
+      secretRef:
+        name: openai-secret

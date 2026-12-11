@@ -1,0 +1,11 @@
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseModelConfig
+metadata:
+  name: agentgateway-model-config-obo
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: gpt-4o-mini
+  openAI:
+    baseUrl: http://agentgateway-proxy.agentgateway-system.svc.cluster.local:8090/v1
+  onBehalfOf: {}
