@@ -14,6 +14,17 @@ The agent never holds the WAG or the access token.
 
 The full walkthrough, with the output of every step, is in [index.html](index.html).
 
+## Set up WAG step by step
+
+1. **Set up a Workload Identity Provider (WIP)** that checks each agent's workload
+   credential and issues WAGs through RFC 8693 token exchange.
+2. **Register the WIP once on the authorisation server** in front of the API, with
+   RFC 7523 `jwt-bearer`, RFC 8707 `resource` checks and `jti` replay tracking.
+3. **Configure `backendAuth.workloadAuthorizationGrant`** in Solo Enterprise for
+   agentgateway.
+4. **Give each agent its own workload credential** and send its calls through agentgateway.
+5. **Check the exchange and the failure paths.**
+
 ## Layout
 
 | Path | What it is |
@@ -27,6 +38,16 @@ The full walkthrough, with the output of every step, is in [index.html](index.ht
 | `diagrams/wag-overview.svg` | The five components and the one-time WIP trust at the AS |
 | `diagrams/wag-sequence.svg` | The two-leg exchange step by step (`gen-diagrams.py` regenerates both) |
 | `screenshots/` | The agentgateway admin page and `config_dump` |
+
+Bun is a fast runtime for JavaScript and TypeScript, like Node.js. It runs the three
+stand-in services, taken unchanged from `examples/traffic-workload-authz-grant/local`:
+
+- `wip.ts` (port 8701): the local Workload Identity Provider, which hands out workload
+  credentials and issues 60-second WAGs.
+- `authorization-server.ts` (port 8702): the local authorisation server, which trusts the
+  WIP, rejects replayed WAGs and returns scoped access tokens.
+- `api.ts` (port 8703): the sample tickets API, which checks the access token and returns
+  its claims.
 
 Everything except the agent runs in one pod. The Bun services bind `127.0.0.1` and use
 `http://localhost` issuers, and `@agentregistrar/wag` only accepts plain HTTP for
