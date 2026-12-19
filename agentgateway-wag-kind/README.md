@@ -47,10 +47,7 @@ RFC 9068 `at+jwt`.
 
 In production the WIP needs RFC 8693 exchange that issues the WAG token type, and the AS
 needs one-time WIP trust, clientless `jwt-bearer`, `resource` and `jti` replay tracking.
-Keycloak 26.8.3 cannot fill either role yet (issue #36151 is open, token exchange is
-limited to OAuth and OIDC token types, and its JWT Authorization Grant needs a
-confidential client and a linked user). The detail is in the "How the WIP and the
-authorisation server are set up" section of [index.html](index.html).
+The detail is in the "How the WIP and the authorisation server are set up" section of [index.html](index.html).
 
 ## Run it
 
