@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentgateway-config
+  namespace: wag-lab
+  labels:
+    app: wag-platform
+data:
+  config.yaml: |
+    # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+    binds:
+    - port: 3040
+      listeners:
+      - name: agents
+        protocol: HTTP
+        routes:
+        # The access token is requested for an API the authorization server does not
+        # serve, so the AS refuses it (invalid_target) and the gateway answers 502.
+        - name: wrong-resource
+          matches:
+          - path:
+              pathPrefix: /wrong-resource
+          policies:
+            backendAuth:
+              workloadAuthorizationGrant:
+                workloadIdentityProvider:
+                  host: http://localhost:8701/token
+                authorizationServer:
+                  host: http://localhost:8702/token
+                audience: http://localhost:8702
+                resources:
+                - http://localhost:9999
+          backends:
+          - host: localhost:8703
+        # The tickets API. The agent sends only its workload credential.
+        - name: tickets
+          policies:
+            backendAuth:
+              workloadAuthorizationGrant:
+                # Leg 1, RFC 8693: workload credential in, WAG out.
+                workloadIdentityProvider:
+                  host: http://localhost:8701/token
+                # Leg 2, RFC 7523 jwt-bearer: WAG in, access token out. No client auth.
+                authorizationServer:
+                  host: http://localhost:8702/token
+                # The AS issuer. The WIP puts this in the WAG's aud claim.
+                audience: http://localhost:8702
+                # RFC 8707 resource: the API the access token is for.
+                resources:
+                - http://localhost:8703
+                # Asked of the WIP and asserted in the WAG; the AS grants from these.
+                scopes:
+                - tickets:read
+          backends:
+          - host: localhost:8703

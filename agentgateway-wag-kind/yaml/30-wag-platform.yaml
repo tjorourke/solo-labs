@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wag-platform
+  namespace: wag-lab
+  labels:
+    app: wag-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wag-platform
+  template:
+    metadata:
+      labels:
+        app: wag-platform
+    spec:
+      containers:
+      # WIP (:8701), authorisation server (:8702) and tickets API (:8703) in one Bun
+      # process. They bind 127.0.0.1 and use http://localhost issuers, so they share
+      # the pod's network namespace with the gateway.
+      - name: wag-services
+        image: oven/bun:1
+        imagePullPolicy: IfNotPresent
+        workingDir: /app
+        command: ["bun", "run", "--install=force", "/app/start.ts"]
+        volumeMounts:
+        - name: wag-services
+          mountPath: /app
+        readinessProbe:
+          exec:
+            command:
+            - bun
+            - -e
+            - >-
+              for (const p of [8701, 8702]) {
+              const r = await fetch(`http://localhost:${p}/.well-known/oauth-authorization-server`);
+              if (!r.ok) process.exit(1) }
+          initialDelaySeconds: 3
+          periodSeconds: 5
+          timeoutSeconds: 5
+      - name: agentgateway
+        image: us-docker.pkg.dev/solo-public/enterprise-agentgateway/agentgateway-enterprise:2026.12.2
+        imagePullPolicy: IfNotPresent
+        args: ["-f", "/config/config.yaml"]
+        env:
+        - name: RUST_LOG
+          value: info,agentgateway::http::auth::oauth=debug
+        envFrom:
+        # ENTERPRISE_AGENTGATEWAY_LICENSE_KEY and SESSION_KEY
+        - secretRef:
+            name: agentgateway-enterprise
+        ports:
+        - name: http
+          containerPort: 3040
+        - name: readiness
+          containerPort: 15021
+        readinessProbe:
+          httpGet:
+            path: /healthz/ready
+            port: 15021
+          periodSeconds: 5
+        volumeMounts:
+        - name: config
+          mountPath: /config
+          readOnly: true
+      volumes:
+      - name: wag-services
+        configMap:
+          name: wag-services
+      - name: config
+        configMap:
+          name: agentgateway-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wag-platform
+  namespace: wag-lab
+  labels:
+    app: wag-platform
+spec:
+  selector:
+    app: wag-platform
+  ports:
+  - name: http
+    port: 3040
+    targetPort: http

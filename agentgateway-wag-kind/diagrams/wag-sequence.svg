@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1024" width="1600" height="1024" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The two-leg WAG exchange, step by step</title>
+<desc id="d">Sequence diagram. 1: the agent sends GET /tickets to agentgateway with its workload JWT. 2: leg 1, the gateway sends an RFC 8693 token exchange to the Workload Identity Provider with requested_token_type urn:ietf:params:oauth:token-type:wag. 3: the Workload Identity Provider returns a WAG with typ oauth-wag+jwt. 4: leg 2, the gateway presents the WAG to the authorisation server with the RFC 7523 jwt-bearer grant and an RFC 8707 resource, without client authentication. 5: the authorisation server returns an at+jwt access token. 6: the gateway forwards the request with the access token. 7 and 8: 200 OK goes back to the agent. Repeat calls with the same workload credential reuse the cached access token.</desc>
+<defs>
+<marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+<marker id="a-l1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+<marker id="a-l2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0e7490"/></marker>
+<marker id="a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker>
+<marker id="a-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1024" fill="#ffffff"/>
+<text x="30" y="40" font-size="20" fill="#0f172a" text-anchor="start" font-weight="700">The two-leg exchange, step by step</text>
+<rect x="16" y="237" width="1568" height="212" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-opacity="0.35"/>
+<text x="28" y="257" font-size="13" fill="#7c3aed" text-anchor="start" font-weight="700">Leg 1</text>
+<rect x="16" y="449" width="1568" height="212" rx="10" fill="#ecfeff" stroke="#0e7490" stroke-opacity="0.35"/>
+<text x="28" y="469" font-size="13" fill="#0e7490" text-anchor="start" font-weight="700">Leg 2</text>
+<line x1="120" y1="134" x2="120" y2="894" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 5"/>
+<rect x="18" y="58" width="204" height="76" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="120" y="88" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">Agent</text>
+<text x="120" y="121" font-size="12" fill="#475569" text-anchor="middle">report-builder</text>
+<line x1="335" y1="134" x2="335" y2="894" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 5"/>
+<rect x="233" y="58" width="204" height="76" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="335" y="88" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">agentgateway</text>
+<text x="335" y="121" font-size="12" fill="#475569" text-anchor="middle">egress proxy</text>
+<line x1="550" y1="134" x2="550" y2="894" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 5"/>
+<rect x="448" y="58" width="204" height="76" rx="9" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="550" y="80" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">Workload Identity</text>
+<text x="550" y="99" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">Provider</text>
+<text x="550" y="121" font-size="12" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">https://wip.acme.example</text>
+<line x1="765" y1="134" x2="765" y2="894" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 5"/>
+<rect x="663" y="58" width="204" height="76" rx="9" fill="#ecfeff" stroke="#0e7490" stroke-width="1.6"/>
+<text x="765" y="88" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">Authorisation Server</text>
+<text x="765" y="121" font-size="12" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">https://auth.tickets.example</text>
+<line x1="980" y1="134" x2="980" y2="894" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 5"/>
+<rect x="878" y="58" width="204" height="76" rx="9" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="980" y="88" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">Tickets API</text>
+<text x="980" y="121" font-size="12" fill="#475569" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">https://api.tickets.example</text>
+<text x="1110" y="96" font-size="15" fill="#0f172a" text-anchor="start" font-weight="700">What is sent</text>
+<line x1="123" y1="184" x2="332" y2="184" stroke="#334155" stroke-width="2.2" marker-end="url(#a-ink)"/>
+<text x="227.5" y="175" font-size="12.5" fill="#334155" text-anchor="middle" font-weight="600">request + workload JWT</text>
+<text x="1110" y="178" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">1. The agent calls the gateway</text>
+<text x="1122" y="197" font-size="12" fill="#334155" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">GET /tickets</text>
+<text x="1122" y="216" font-size="12" fill="#334155" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Authorization: Bearer &lt;workload JWT&gt;</text>
+<line x1="338" y1="271" x2="547" y2="271" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#a-l1)"/>
+<text x="442.5" y="262" font-size="12.5" fill="#7c3aed" text-anchor="middle" font-weight="600">token exchange</text>
+<text x="1110" y="265" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">2. Leg 1: RFC 8693 token exchange at the Workload Identity Provider</text>
+<text x="1122" y="284" font-size="12" fill="#7c3aed" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">grant_type=urn:ietf:params:oauth:grant-type:token-exchange</text>
+<text x="1122" y="303" font-size="12" fill="#7c3aed" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">subject_token=&lt;workload JWT&gt;</text>
+<text x="1122" y="322" font-size="12" fill="#7c3aed" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">requested_token_type=urn:ietf:params:oauth:token-type:wag</text>
+<text x="1122" y="341" font-size="12" fill="#7c3aed" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">audience=https://auth.tickets.example</text>
+<line x1="547" y1="396" x2="338" y2="396" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#a-l1)"/>
+<text x="442.5" y="387" font-size="12.5" fill="#7c3aed" text-anchor="middle" font-weight="600">WAG</text>
+<text x="1110" y="390" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">3. The Workload Identity Provider returns a short-lived WAG</text>
+<text x="1122" y="409" font-size="12" fill="#7c3aed" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">typ: oauth-wag+jwt</text>
+<text x="1122" y="428" font-size="13" fill="#475569" text-anchor="start">ES256, sub = SPIFFE ID, aud = AS, 60 s, unique jti</text>
+<line x1="338" y1="483" x2="762" y2="483" stroke="#0e7490" stroke-width="2.2" marker-end="url(#a-l2)"/>
+<text x="657.5" y="474" font-size="12.5" fill="#0e7490" text-anchor="middle" font-weight="600">jwt-bearer + resource</text>
+<text x="1110" y="477" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">4. Leg 2: RFC 7523 jwt-bearer at the authorisation server</text>
+<text x="1122" y="496" font-size="12" fill="#0e7490" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer</text>
+<text x="1122" y="515" font-size="12" fill="#0e7490" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">assertion=&lt;WAG&gt;</text>
+<text x="1122" y="534" font-size="12" fill="#0e7490" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">resource=https://api.tickets.example  (RFC 8707)</text>
+<text x="1122" y="553" font-size="13" fill="#475569" text-anchor="start">No client authentication</text>
+<line x1="762" y1="608" x2="338" y2="608" stroke="#0e7490" stroke-width="2.2" marker-end="url(#a-l2)"/>
+<text x="657.5" y="599" font-size="12.5" fill="#0e7490" text-anchor="middle" font-weight="600">access token</text>
+<text x="1110" y="602" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">5. The authorisation server returns a scoped access token</text>
+<text x="1122" y="621" font-size="12" fill="#0e7490" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">typ: at+jwt   aud: https://api.tickets.example</text>
+<text x="1122" y="640" font-size="13" fill="#475569" text-anchor="start">Scopes limited to what the WAG asserts</text>
+<line x1="338" y1="695" x2="977" y2="695" stroke="#334155" stroke-width="2.2" marker-end="url(#a-ink)"/>
+<text x="872.5" y="686" font-size="12.5" fill="#334155" text-anchor="middle" font-weight="600">request + access token</text>
+<text x="1110" y="689" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">6. The gateway forwards the request</text>
+<text x="1122" y="708" font-size="12" fill="#334155" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Authorization: Bearer &lt;access token&gt;</text>
+<text x="1122" y="727" font-size="13" fill="#475569" text-anchor="start">The workload JWT is not forwarded</text>
+<line x1="977" y1="782" x2="338" y2="782" stroke="#15803d" stroke-width="2.2" marker-end="url(#a-ok)"/>
+<text x="872.5" y="773" font-size="12.5" fill="#15803d" text-anchor="middle" font-weight="600">200 OK</text>
+<text x="1110" y="776" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">7. The API checks the token and answers</text>
+<line x1="332" y1="846" x2="123" y2="846" stroke="#15803d" stroke-width="2.2" marker-end="url(#a-ok)"/>
+<text x="227.5" y="837" font-size="12.5" fill="#15803d" text-anchor="middle" font-weight="600">200 OK</text>
+<text x="1110" y="840" font-size="14" fill="#0f172a" text-anchor="start" font-weight="700">8. The agent gets the response</text>
+<text x="1122" y="859" font-size="13" fill="#475569" text-anchor="start">It never sees the WAG or the access token</text>
+<rect x="16" y="920" width="1568" height="84" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>
+<text x="36" y="950" font-size="15" fill="#92400e" text-anchor="start" font-weight="700">Repeat calls</text>
+<text x="36" y="973" font-size="14" fill="#334155" text-anchor="start">The gateway caches the access token against the workload credential, so the next call with the same credential skips steps 2 to 5.</text>
+<text x="36" y="993" font-size="14" fill="#334155" text-anchor="start">Each WAG is presented once: the AS records its jti and refuses a replay.</text>
+</svg>
