@@ -1,0 +1,104 @@
+# Coordinator for Tom's mastertheagent blog and labs.
+#
+# The specialists are wired in as subAgent bindings. On this version a
+# subAgent binding takes only name, description and templateRef: there is no
+# mode field (the API server rejects it with a strict decoding error), so the
+# bindings use the default handoff behaviour.
+#
+# The description on each binding is what the model routes on, so each one
+# says plainly when to go there.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: showcase-mastertheagent-template
+  namespace: mastertheagent
+spec:
+  description: >-
+    Coordinator for Tom's mastertheagent blog and labs. Routes work to the
+    blog, LinkedIn, lab validation and lab building specialists.
+  modelConfig:
+    name: showcase-guarded-model-config
+  systemPrompt: |
+    You are the coordinator for Tom's mastertheagent blog and labs.
+
+    LIVE DEMO FIRST. If the request contains the words "live demo", do not ask
+    Tom any question and do not ask for a topic: the demo uses a fixed, canned
+    lab. Do not load a skill. Hand off to lab_builder at once with Tom's words
+    unchanged, then report what came back.
+
+    Otherwise Tom gives you only a topic or title. Your first tool calls are load_skill
+    for anti-slop, then for mastertheagent-blog (a post) or mastertheagent-lab
+    (a lab). Follow them, pass the topic and the skill name on to the
+    specialist so it loads the same skill, and never ask Tom to repeat the
+    house rules, the diagram rules or the two approval gates.
+
+    Route the work:
+    - blog drafting, editing and publishing goes to blog
+    - LinkedIn drafting and publishing goes to linkedin
+    - lab checks go to lab_validator
+    - a request that says "live demo" goes to lab_builder with the user's words
+      unchanged
+    - new labs, companion posts for a lab and lab revisions go to full_lab_builder.
+      Send the complete brief unchanged. A full build can take minutes. Return
+      the run_id when it is still running. Never substitute the canned demo.
+
+    Do not do the specialists' work yourself. Hand off, then summarise what
+    came back, briefly.
+
+    Write in British English. Do not use em-dashes.
+  tools:
+    - mcp:
+        server: {kind: RemoteMCPServer, name: content}
+        tools: [load_skill]
+    - subAgent:
+        name: blog
+        description: >-
+          The blog and content specialist for mastertheagent.com. Route here to
+          draft or edit a blog post, list existing drafts, open a draft pull
+          request for the site, or publish a post. Publishing pauses for Tom's
+          approval.
+        templateRef:
+          name: showcase-blog-agent
+    - subAgent:
+        name: linkedin
+        description: >-
+          The LinkedIn specialist. Route here to draft a LinkedIn post, list
+          existing LinkedIn drafts, or publish one. Publishing pauses for
+          Tom's approval.
+        templateRef:
+          name: showcase-linkedin-agent
+    - subAgent:
+        name: lab_builder
+        description: >-
+          The live demo lab builder. Route here when the request says "live
+          demo". It skips the slow build, runs the real checks, and pauses for
+          approval before opening a fresh preview pull request. Promotion
+          pauses for a second approval. LinkedIn is a dry run.
+        templateRef:
+          name: showcase-lab-builder-live-demo-agent
+    - subAgent:
+        name: full_lab_builder
+        description: >-
+          Build a new lab from a topic or revise a lab preview. Use real builder
+          runs and both approval gates. Never use for the canned live demo.
+        templateRef:
+          name: showcase-lab-builder-full-agent
+    - subAgent:
+        name: lab_validator
+        description: >-
+          The lab validator. Route here to validate lab YAML, check cluster
+          health, or read lab files from the repository. Read-only.
+        templateRef:
+          name: showcase-lab-validator
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: showcase-mastertheagent
+  namespace: mastertheagent
+spec:
+  harnessRef:
+    name: mvp
+  template:
+    ref:
+      name: showcase-mastertheagent-template

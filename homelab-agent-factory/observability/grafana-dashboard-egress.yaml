@@ -1,0 +1,626 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-egress
+  namespace: telemetry
+  labels:
+    grafana_dashboard: '1'
+data:
+  solo-homelab-egress.json: |
+    {
+      "uid": "solo-homelab-egress",
+      "title": "Solo Homelab \u2014 External Egress, Traces & Logs",
+      "tags": [
+        "agentgateway",
+        "egress",
+        "kagent",
+        "tempo",
+        "traces"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "30s",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "External Egress Calls (6h)",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(agentgateway_requests_total{listener=\"showcase-egress\"}[6h]))",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Total LLM Requests (6h)",
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(agentgateway_requests_total{protocol=\"llm\"}[6h]))",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "MCP Calls (6h)",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(agentgateway_mcp_requests_total[6h]))",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Guardrail Rejects (6h)",
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum(increase(agentgateway_guardrail_checks_total{action=\"Reject\"}[6h]))",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 11,
+          "type": "table",
+          "title": "Agent Runs \u2014 one row per trace (ClickHouse)",
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "sql",
+              "format": 1,
+              "rawSql": "SELECT min(Timestamp) AS started, any(Namespace) AS namespace, arrayStringConcat(groupUniqArrayIf(AgentName, AgentName != ''), ', ') AS agents, count() AS spans, countIf(Operation = 'execute_tool') AS tools, sum(InputTokens) AS in_tok, sum(OutputTokens) AS out_tok, round((max(toUnixTimestamp64Nano(Timestamp) + Duration) - min(toUnixTimestamp64Nano(Timestamp))) / 1e9, 2) AS seconds, TraceId FROM kagent.genai_spans WHERE $__timeFilter(Timestamp) AND Namespace IN (${namespace:singlequote}) GROUP BY TraceId ORDER BY started DESC LIMIT 50"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "TraceId"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open trace in waterfall",
+                        "url": "/d/solo-homelab-egress/430d794?${__url_time_range}&var-traceId=${__value.raw}"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "seconds"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              }
+            ]
+          },
+          "description": "One row per run, grouped by TraceId from kagent.genai_spans, filtered by the Namespace variable. Click a TraceId to draw its steps and waterfall below."
+        },
+        {
+          "id": 20,
+          "type": "table",
+          "title": "Agent Traces \u2014 showcase agents (Tempo)",
+          "description": "Agent spans from the showcase services only (kagent-controller noise filtered out). Click a traceID to draw its waterfall below.",
+          "gridPos": {
+            "x": 0,
+            "y": 12,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "traceql",
+              "query": "{resource.service.name =~ \"showcase-.*\"}",
+              "tableType": "traces",
+              "limit": 20
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traceID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open trace in waterfall",
+                        "url": "/d/solo-homelab-egress/430d794?${__url_time_range}&var-traceId=${__value.raw}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 21,
+          "type": "table",
+          "title": "Agentgateway LLM Traces (Tempo)",
+          "description": "LLM chat-completion spans from the agentgateway. Click a traceID to draw its waterfall below.",
+          "gridPos": {
+            "x": 12,
+            "y": 12,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "traceql",
+              "query": "{resource.service.name = \"agentgateway\" && name = \"POST /v1/chat/completions\"}",
+              "tableType": "traces",
+              "limit": 20
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traceID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open trace in waterfall",
+                        "url": "/d/solo-homelab-egress/430d794?${__url_time_range}&var-traceId=${__value.raw}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 23,
+          "type": "table",
+          "title": "Agent Trace Errors (Tempo)",
+          "description": "Showcase agent traces that contain an error span.",
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 24,
+            "h": 5
+          },
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "traceql",
+              "query": "{resource.service.name =~ \"showcase-.*\" && status = error}",
+              "tableType": "traces",
+              "limit": 20
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traceID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open trace in waterfall",
+                        "url": "/d/solo-homelab-egress/430d794?${__url_time_range}&var-traceId=${__value.raw}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 24,
+          "type": "table",
+          "title": "Trace Steps \u2014 per-span detail for $traceId (ClickHouse)",
+          "description": "Every span of the selected trace from kagent.genai_spans. Empty until a Trace ID is set.",
+          "gridPos": {
+            "x": 0,
+            "y": 25,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "sql",
+              "format": 1,
+              "rawSql": "SELECT Timestamp, AgentName, Operation, ToolName, Model, Duration, InputTokens, OutputTokens, StatusCode FROM kagent.genai_spans WHERE TraceId = '$traceId' ORDER BY Timestamp"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Duration"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "ns"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 22,
+          "type": "traces",
+          "title": "Trace Waterfall \u2014 expandable span bars (Tempo)",
+          "description": "Set the Trace ID variable (or click a row above) to expand a trace span by span. Span bars are labelled by duration; each span opens to its attributes and its linked logs.",
+          "gridPos": {
+            "x": 0,
+            "y": 33,
+            "w": 24,
+            "h": 18
+          },
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "queryType": "traceql",
+              "query": "$traceId"
+            }
+          ],
+          "options": {}
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Agentgateway Request Rate by Listener & Route",
+          "gridPos": {
+            "x": 0,
+            "y": 51,
+            "w": 12,
+            "h": 7
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (listener, route) (rate(agentgateway_requests_total[5m]))",
+              "legendFormat": "{{listener}} / {{route}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "LLM Token Usage by Model & Type (5m increase)",
+          "gridPos": {
+            "x": 12,
+            "y": 51,
+            "w": 12,
+            "h": 7
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (gen_ai_request_model, gen_ai_token_type) (increase(agentgateway_gen_ai_client_token_usage_sum[5m]))",
+              "legendFormat": "{{gen_ai_request_model}} ({{gen_ai_token_type}})",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "MCP Requests by Method & Route",
+          "gridPos": {
+            "x": 0,
+            "y": 58,
+            "w": 12,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (route, method, outcome) (increase(agentgateway_mcp_requests_total[15m]))",
+              "legendFormat": "{{route}} {{method}} ({{outcome}})",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "Guardrail Checks by Phase & Action",
+          "gridPos": {
+            "x": 12,
+            "y": 58,
+            "w": 12,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "sum by (phase, action) (increase(agentgateway_guardrail_checks_total[15m]))",
+              "legendFormat": "{{phase}} / {{action}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "type": "logs",
+          "title": "In-Cluster MCP Gateway Logs (agentgateway-proxy)",
+          "description": "agentgateway-proxy request logs in the kind cluster. Filtered to the Trace ID variable; shows every request while it is empty.",
+          "gridPos": {
+            "x": 0,
+            "y": 64,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{job=\"k8s-pods\", namespace=\"agentgateway-system\"} |= \"trace.id=$traceId\""
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
+          }
+        },
+        {
+          "id": 9,
+          "type": "logs",
+          "title": "External Egress Logs (OrbStack agentgateway \u2014 click TraceID to open the trace in Tempo)",
+          "gridPos": {
+            "x": 0,
+            "y": 72,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "expr": "{job=\"orbstack-agentgateway\", listener=\"showcase-egress\"} |= \"trace.id=$traceId\"",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
+          }
+        },
+        {
+          "id": 10,
+          "type": "logs",
+          "title": "All OrbStack Agentgateway Logs (LLM / MCP / Egress)",
+          "gridPos": {
+            "x": 0,
+            "y": 80,
+            "w": 24,
+            "h": 7
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "expr": "{job=\"orbstack-agentgateway\"} |= \"trace.id=$traceId\"",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
+          }
+        }
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "namespace",
+            "label": "Namespace",
+            "type": "custom",
+            "query": "mastertheagent,kagent",
+            "multi": true,
+            "includeAll": false,
+            "current": {
+              "selected": true,
+              "text": [
+                "mastertheagent"
+              ],
+              "value": [
+                "mastertheagent"
+              ]
+            },
+            "options": [
+              {
+                "selected": true,
+                "text": "mastertheagent",
+                "value": "mastertheagent"
+              },
+              {
+                "selected": false,
+                "text": "kagent",
+                "value": "kagent"
+              }
+            ],
+            "hide": 0,
+            "description": "kagent namespace of the runs to list. Defaults to the showcase namespace so older kagent and bot-tom-weather spans are hidden."
+          },
+          {
+            "name": "traceId",
+            "label": "Trace ID",
+            "type": "textbox",
+            "query": "",
+            "current": {
+              "text": "",
+              "value": ""
+            },
+            "options": [],
+            "hide": 0,
+            "description": "Click a trace in either search panel, or paste a trace id, to draw its waterfall below."
+          }
+        ]
+      },
+      "version": 0
+    }

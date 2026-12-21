@@ -1,0 +1,40 @@
+# ModelConfigs for the kagent Enterprise showcase agents.
+#
+# Both point at the local gateway on <gateway-host>:8448, speaking the
+# OpenAI chat completions format. spec.apiKeySecret is optional on this
+# version (only spec.model is required), so it is deliberately not set: the
+# gateway holds the real provider credential.
+#
+# Verified on this cluster: model "medium" returns tool_calls when tools are
+# offered, including under streaming.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: showcase-model-config
+  namespace: mastertheagent
+spec:
+  provider: OpenAI
+  model: medium
+  stream: true
+  openAI:
+    apiFormat: chatCompletions
+    baseUrl: http://<gateway-host>:8448/v1
+---
+# Same gateway, but the guarded route. The showcase-guarded model is
+# activated later on the gateway itself, so nothing here needs to change
+# when it goes live.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: showcase-guarded-model-config
+  namespace: mastertheagent
+spec:
+  provider: OpenAI
+  model: showcase-guarded
+  stream: true
+  openAI:
+    apiFormat: chatCompletions
+    # Without this the default 4096 output cap truncated long tool calls (a whole blog
+    # draft), the call was dropped and the task ended COMPLETED with no draft.
+    maxTokens: 16000
+    baseUrl: http://<gateway-host>:8448/v1

@@ -1,0 +1,69 @@
+# Stock Solo Enterprise for agentgateway configuration (PR #9787 build for routing.auto)
+# No secrets are stored in this file; pass provider keys via env vars or Anthropic OAuth passthrough.
+binds:
+  - port: 18790
+    listeners:
+      - protocol: HTTP
+        routes:
+          - name: llm-gateway
+            matches:
+              - path:
+                  pathPrefix: /v1/
+            backends:
+              - ai:
+                  name: llm-virtual-models
+llm:
+  models:
+    - name: gemini-hydrogen
+      provider:
+        openAI:
+          model: gemini-hydrogen
+      host: http://host.docker.internal:18780/gemini/v1
+    - name: gemini-neon
+      provider:
+        openAI:
+          model: gemini-neon
+      host: http://host.docker.internal:18780/gemini/v1
+    - name: claude-primary-opus
+      provider:
+        openAI:
+          model: claude-opus
+      host: http://host.docker.internal:18780/claude/primary/v1
+    - name: anthropic-oauth-haiku
+      provider:
+        anthropic:
+          model: claude-haiku-4-5-20251001
+          passthroughAuth: true
+    - name: anthropic-oauth-sonnet
+      provider:
+        anthropic:
+          model: claude-sonnet-5
+          passthroughAuth: true
+    - name: anthropic-oauth-opus
+      provider:
+        anthropic:
+          model: claude-opus-5
+          passthroughAuth: true
+  virtualModels:
+    - name: auto
+      routing:
+        auto:
+          mode: adaptive
+          models:
+            - gemini-hydrogen
+            - gemini-neon
+            - claude-primary-opus
+    - name: claude-auto
+      routing:
+        auto:
+          mode: adaptive
+          models:
+            - anthropic-oauth-haiku
+            - anthropic-oauth-sonnet
+            - anthropic-oauth-opus
+    - name: medium
+      routing:
+        failover:
+          models:
+            - gemini-neon
+            - claude-primary-opus

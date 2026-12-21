@@ -1,0 +1,52 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: kagent-a2a-jwt
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: kagent-a2a
+  traffic:
+    authorization:
+      # action: Allow with multiple matchExpressions entries is OR'd (confirmed
+      # against agentgateway's own docs) -- a second entry here would add NO
+      # real restriction, since the existing issuer-check entry alone would
+      # already satisfy the OR. The cross-owner check below is folded into
+      # ONE combined expression with && instead, so both conditions are
+      # genuinely required together.
+      #
+      # Shape, in order:
+      #  1. jwt.iss == ...                         -- the original issuer check, unchanged
+      #  2. !request.path.split('/')[3].startsWith('bot-')
+      #     || request.path.split('/')[3].startsWith('bot-' + jwt.preferred_username + '-')
+      #     -- a call to a NON-bot- target (a real native, unprefixed kagent
+      #     Agent) is unaffected; a call to a bot- target is only allowed
+      #     when its owner segment matches the caller's own
+      #     preferred_username. size() guards against a malformed/short path
+      #     before indexing. has() (not jwt.has()) is the real CEL presence
+      #     check per agentgateway's docs.
+      #
+      # Real A2A path confirmed live from relay.py's own a2a_send() URL
+      # (f"{AGENTGATEWAY_URL}/agents/{NAMESPACE}/{agent_name}", NAMESPACE=
+      # "kagent"): /agents/kagent/<agent_name> -- split('/') gives
+      # ['', 'agents', 'kagent', '<agent_name>'], so index 3 is the agent name.
+      action: Allow
+      policy:
+        matchExpressions:
+        - >-
+          jwt.iss == "http://keycloak.keycloak.svc.cluster.local:8080/realms/agentbuilder" &&
+          (size(request.path.split('/')) <= 3 ||
+           !request.path.split('/')[3].startsWith('bot-') ||
+           (has(jwt.preferred_username) && request.path.split('/')[3].startsWith('bot-' + jwt.preferred_username + '-')))
+    jwtAuthentication:
+      mode: Strict
+      preserveToken: true
+      providers:
+      - audiences:
+        - kagent-enterprise-api
+        issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agentbuilder
+        jwks:
+          remote:
+            url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agentbuilder/protocol/openid-connect/certs

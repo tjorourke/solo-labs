@@ -1,0 +1,59 @@
+# Lean single-binary Tempo for the homelab showcase (~100-200Mi resident).
+#
+# Chart: grafana/tempo (single binary mode). Upstream marks this chart deprecated in
+# favour of tempo-distributed; distributed runs 6+ components and is far too heavy for a
+# Mac mini, so single binary stays the right fit here. Pin the chart version explicitly.
+#
+# Receivers are left at the chart defaults, which already include OTLP gRPC on 4317 and
+# HTTP on 4318. Nulling the jaeger/opencensus receivers out is not possible: the chart's
+# own _ports.tpl dereferences .tempo.receivers.jaeger.protocols unconditionally and a
+# Helm `null` makes templating fail. Idle listeners cost a few MB, so they stay.
+replicas: 1
+
+tempo:
+  # No ballast: this install holds a handful of traces, not a fleet's worth, and a 1 GiB
+  # ballast would be the single largest memory consumer in the telemetry namespace.
+  memBallastSizeMbs: 0
+  reportingEnabled: false
+  # Matches Loki's and Prometheus's retention in this namespace.
+  retention: 24h
+  metricsGenerator:
+    # Service graphs / span metrics would add a remote_write path and real memory. The
+    # dashboard reads RED metrics from agentgateway's own Prometheus metrics instead.
+    enabled: false
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 512Mi
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          # Must stay 0.0.0.0 so the in-cluster kagent collector and the OrbStack
+          # agentgateway (via the tempo-otlp NodePort) both reach it.
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  storage:
+    trace:
+      backend: local
+      local:
+        path: /var/tempo/traces
+      wal:
+        path: /var/tempo/wal
+
+# A PVC so the WAL and blocks survive a pod restart, same shape as loki.yaml.
+persistence:
+  enabled: true
+  size: 2Gi
+
+# Prometheus in this namespace discovers by PodMonitor/ServiceMonitor; Tempo's own
+# self-metrics are not part of the showcase, so skip the extra scrape target.
+serviceMonitor:
+  enabled: false
+
+# The Jaeger-UI-compatible query container is unnecessary: Grafana Explore is the UI.
+tempoQuery:
+  enabled: false

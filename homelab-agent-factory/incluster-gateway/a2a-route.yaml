@@ -1,0 +1,35 @@
+# A2A ingress through agentgateway, per plan.md decision #2 ("every model,
+# tool and agent-to-agent call goes through agentgateway") and task M4.
+#
+# Not structurally required: confirmed live that kagent-controller:8083
+# serves real A2A (both JSONRPC and gRPC bindings, per its own agent card)
+# and /mcp directly, with no gateway in front. Routing through agentgateway
+# here is a deliberate policy choice (centralized auth/audit/CEL), not a
+# workaround for a missing backend feature. Solo's own docs say not to
+# expose 8083 outside the cluster, which is the actual reason this route
+# exists -- the raw controller stays cluster-internal.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: kagent-a2a
+  namespace: agentgateway-system
+spec:
+  a2a:
+    host: kagent-controller.kagent.svc.cluster.local
+    port: 8083
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: kagent-a2a
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /agents/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: kagent-a2a

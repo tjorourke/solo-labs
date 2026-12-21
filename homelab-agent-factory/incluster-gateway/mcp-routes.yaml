@@ -1,0 +1,527 @@
+# MCP ingress through agentgateway, per Tom's explicit decision
+# (2026-11-19): "all MCP/A2A/ingress/egress traffic, anywhere in this
+# deployment, must go through agentgateway -- no exceptions." He
+# authorized this as a deliberate scope expansion beyond solobot's own
+# resources (confirmed: agentgateway fronted ZERO MCP traffic before
+# this file -- every bot's RemoteMCPServer reached its server directly
+# via in-cluster Service DNS). Mirrors the existing a2a-route.yaml
+# pattern: one AgentgatewayBackend (mcp.targets, single static target
+# each, matching the server's existing host/port/path exactly) + one
+# HTTPRoute per server, all on the same shared `agentgateway-proxy`
+# Gateway already used for A2A.
+#
+# Deliberately NOT one combined/multiplexed backend aggregating all 15
+# servers' tools into one virtual MCP endpoint, even though agentgateway
+# supports that (crates/agentgateway/src/mcp/handler.rs's merge_tools) --
+# bots' tool EXPOSURE is governed by each Agent CR's own explicit
+# tools[].mcp.tools allowlist, enforced by the kagent controller
+# independent of how a backend aggregates discovery, so aggregating
+# would not by itself leak extra tools to any bot -- but keeping these
+# separate is simpler to reason about, matches the one-to-one relationship
+# every RemoteMCPServer CR already has today, and avoids any accidental
+# tool-name collision across 15 independently-authored MCP servers behind
+# one merged tools/list. Revisit real multiplexing only if a concrete need
+# for it (e.g. a cross-server search_tools meta-tool) comes up later.
+#
+# Real "progressive tool disclosure" in THIS agentgateway build is
+# standard MCP-spec cursor pagination (ListToolsResult.next_cursor) over
+# a backend's own merged tool set (confirmed in source, not inferred) --
+# not a bespoke feature. Since each backend here has exactly one target,
+# pagination is whatever that single real MCP server already returns;
+# this file only changes the TRANSPORT HOP (direct Service DNS ->
+# through agentgateway), not discovery/tool-exposure semantics at all.
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-approvals
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: approvals
+        static:
+          host: approvals-mcp.kagent.svc.cluster.local
+          port: 8106
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-approvals
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/approvals/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-approvals
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-ci-pipeline
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: ci-pipeline
+        static:
+          host: ci-mcp.kagent.svc.cluster.local
+          port: 8102
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-ci-pipeline
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/ci-pipeline/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-ci-pipeline
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-confluence-kb
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: confluence-kb
+        static:
+          host: kb-mcp.kagent.svc.cluster.local
+          port: 8103
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-confluence-kb
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/confluence-kb/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-confluence-kb
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-filesystem
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: filesystem
+        static:
+          host: filesystem-mcp.kagent.svc.cluster.local
+          port: 8095
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-filesystem
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/filesystem/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-filesystem
+---
+# REMOVED (2026-11-20), on Tom's explicit instruction: the "git" and
+# "git-live" MCP servers (and their RemoteMCPServer CRs, deleted
+# separately) -- both were tiny hand-built demo stubs (5 tools each),
+# made redundant the moment "github-live" below got repointed at the
+# real GitHub-hosted MCP server. Confirmed no live Agent CR referenced
+# either one's tools[] before removing (kubectl get agents -o json,
+# grepped for mcp.server.name in {git,git-live} -- zero matches). The
+# mcp:git:* Keycloak groups and this file's old git-only CEL canary
+# targetRef were removed too (see mcp-tool-authz-policy.yaml). The
+# underlying git-mcp/git-live-mcp Deployments+Services are left running
+# (harmless, no longer referenced by anything) -- not deleted since
+# this file doesn't own them.
+#
+# Repointed (2026-11-20) from the local github-live-mcp stub (3 tools:
+# create_issue/get_issue/list_issues) to GitHub's own REAL hosted MCP
+# server -- Tom asked for this directly after noticing this lab's git
+# servers were all tiny hand-built stubs, nowhere near the ~95 tools a
+# port 8900, cluster context kind-mesh1 -- not reachable from here, used
+# only as a reference for the real shape) that already does exactly
+# this. Same pattern, same GITHUB_PORTLAB_TOKEN credential
+# (~/code/solo/secrets/secrets-envs.sh), applied to THIS cluster's own
+# agentgateway.dev/v1alpha1 CRD (confirmed via `kubectl get crd
+# agentgatewaybackends.agentgateway.dev -o yaml` that policies.auth.secretRef
+# + policies.tls.sni exist here too, even though mesh1 uses a
+# differently-named CRD group, enterpriseagentgateway.solo.io/v1alpha1,
+# for the same backend shape -- different agentgateway build/version,
+# same underlying static-target+TLS+secretRef auth mechanism). The
+# github-mcp-pat Secret here holds the token under key "token" (not
+# "Authorization" like mesh1's -- this CRD's auth.secretRef.key names
+# which key in the Secret to read, so the key's own name doesn't need
+# to match a header name). No RemoteMCPServer/HTTPRoute path change
+# needed -- relay and the controller still reach this at the exact same
+# gateway-fronted address (http://agentgateway-proxy...:8081/mcp/github-live/);
+# only what agentgateway proxies that address TO, internally, changed.
+# The old github-live-mcp Deployment/Service are now unused but left
+# running (harmless, not referenced by anything).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-github-live
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: github-live
+        static:
+          host: api.githubcopilot.com
+          port: 443
+          path: /mcp/
+          protocol: StreamableHTTP
+          policies:
+            tls:
+              sni: api.githubcopilot.com
+            auth:
+              secretRef:
+                name: github-mcp-pat
+                key: token
+              location:
+                header:
+                  name: Authorization
+                  prefix: "Bearer "
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-github-live
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/github-live/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-github-live
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-jira
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: jira
+        static:
+          host: jira-mcp.kagent.svc.cluster.local
+          port: 8100
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-jira
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/jira/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-jira
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-memory
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: memory
+        static:
+          host: memory-mcp.kagent.svc.cluster.local
+          port: 8097
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-memory
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/memory/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-memory
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-pagerduty
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: pagerduty
+        static:
+          host: pagerduty-mcp.kagent.svc.cluster.local
+          port: 8101
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-pagerduty
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/pagerduty/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-pagerduty
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-relay
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: relay
+        static:
+          host: relay.kagent.svc.cluster.local
+          port: 8090
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-relay
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp-actor
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/relay/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-relay
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-slack
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: slack
+        static:
+          host: slack-mcp.kagent.svc.cluster.local
+          port: 8099
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-slack
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/slack/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-slack
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-sqlite
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: sqlite
+        static:
+          host: sqlite-mcp.kagent.svc.cluster.local
+          port: 8096
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-sqlite
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/sqlite/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-sqlite
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-utils
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: utils
+        static:
+          host: utils-mcp.kagent.svc.cluster.local
+          port: 8091
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-utils
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/utils/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-utils
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-web
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: web
+        static:
+          host: web-mcp.kagent.svc.cluster.local
+          port: 8093
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-web
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp-actor
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/web/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-web
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-platform
+  namespace: agentgateway-system
+spec:
+  mcp:
+    targets:
+      - name: platform
+        static:
+          host: platform-mcp.kagent.svc.cluster.local
+          port: 8107
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-platform
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: mcp
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /mcp/platform/ }
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: mcp-platform

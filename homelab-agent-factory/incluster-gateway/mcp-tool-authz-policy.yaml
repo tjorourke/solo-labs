@@ -1,0 +1,53 @@
+# Only discovery and session maintenance can run without tool metadata.
+# The controller discovers tools without a user JWT, hence Optional JWT
+# authentication. Every invocation needs a named target and tool and a
+# matching group. Unknown methods and incomplete calls fail closed.
+# Keep this scoped to github-live. Governed publishing uses mcp-content.
+# See rugpull-demo/manifests/phase05-agentgateway/tool-allowlist.yaml
+# for the lifecycle method field, and agentgateway-mcp-controls for groups.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: kagent-mcp-tool-authz-canary
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: mcp-github-live
+  traffic:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          # Fail closed (verified live on agentgateway 2026.11.0, 2026-12-21).
+          # This build does not populate mcp.method, so a method allowlist
+          # denies everything. Non-tool requests are recognised instead by
+          # mcp.tool being absent AND the JSON-RPC body not being a
+          # tools/call; a tools/call that arrives with no tool name used to
+          # slip through "!has(mcp.tool)" and is now denied. A body that is
+          # not JSON makes json() error, which also denies.
+          - >-
+            !has(mcp.tool) &&
+            (size(request.body) == 0 || json(request.body).method != "tools/call")
+          - >-
+            has(mcp.tool) && mcp.tool.target == "github-live" &&
+            mcp.tool.name != "" &&
+            has(jwt.groups) && jwt.groups.exists(g,
+              g == "mcp:github-live:" + mcp.tool.name || g == "mcp:github-live:*")
+    jwtAuthentication:
+      mode: Optional
+      preserveToken: true
+      providers:
+        - audiences:
+            - kagent-enterprise-api
+          issuer: http://keycloak.keycloak.svc.cluster.local:8080/realms/agentbuilder
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agentbuilder/protocol/openid-connect/certs
+        - audiences:
+            - kagent-enterprise-api
+          issuer: https://gateway.example.ts.net:8455/realms/agentbuilder
+          jwks:
+            remote:
+              url: http://keycloak.keycloak.svc.cluster.local:8080/realms/agentbuilder/protocol/openid-connect/certs

@@ -1,0 +1,86 @@
+# In-cluster Solo Enterprise for agentgateway: the egress gateway Substrate
+# agents and kagent's ModelConfig route through. GatewayClass
+# "enterprise-agentgateway" is created by the enterprise-agentgateway chart.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agentgateway-proxy
+  namespace: agentgateway-system
+spec:
+  gatewayClassName: enterprise-agentgateway
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+          - kind: GRPCRoute
+          - kind: AgentgatewayModel
+            group: agentgateway.dev
+          - kind: AgentgatewayBackend
+            group: agentgateway.dev
+    # Separate listener, separate ORIGIN (host:port), for every MCP route in
+    # mcp-routes.yaml. Required, not cosmetic: kagent-controller's own
+    # compatibility check (go/core/internal/translator/credentials.go,
+    # passthroughTargets) rejects a destination ORIGIN (scheme+host+port,
+    # path-agnostic) that mixes a tokenPassthrough client with one that
+    # isn't -- and every Agent's model calls already hit
+    # `agentgateway-proxy...:80` with NO tokenPassthrough concept at all
+    # (ModelConfig has none). Routing MCP onto that same port-80 origin, at
+    # ANY tokenPassthrough setting, permanently fails that check for every
+    # single Agent in the cluster -- confirmed live (all 15 Agents went
+    # Ready=False cluster-wide the moment this was tried on :80, and stayed
+    # that way after setting every RemoteMCPServer's tokenPassthrough to
+    # true, since the model client itself can never "use" tokenPassthrough
+    # regardless of what any RemoteMCPServer sets). A distinct listener
+    # port gives MCP traffic its own origin, sharing it only with other MCP
+    # clients that all opt into the same tokenPassthrough value.
+    - name: mcp
+      port: 8081
+      protocol: HTTP
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+          - kind: AgentgatewayBackend
+            group: agentgateway.dev
+    # A THIRD origin, same reasoning as the :8081 split above: relay and
+    # web were switched from tokenPassthrough to actorJwt (2026-11-27) so
+    # a kagent ScheduledRun firing -- which has no live human session, so
+    # no caller bearer token to forward -- can still initialize every
+    # bot's default tool set (see solobot's own CLAUDE.md, "scheduled-run
+    # auth gap"). Every OTHER MCP server (platform, github-live,
+    # approvals, ...) stays on :8081 with tokenPassthrough, unchanged --
+    # platform's create_schedule specifically NEEDS the real human's
+    # token (ScheduledRunService's own "creator" field comes from it), so
+    # it must never move to actorJwt. Mixing an actorJwt client with a
+    # tokenPassthrough client on the same origin hits the exact same
+    # controller compatibility check as the :80/:8081 split, so this
+    # third origin is required, not optional.
+    - name: mcp-actor
+      port: 8082
+      protocol: HTTP
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+          - kind: AgentgatewayBackend
+            group: agentgateway.dev
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: claude
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-proxy
+  provider: Anthropic
+  match:
+    model: claude-sonnet-4-6
+  policies:
+    auth:
+      secretRef:
+        name: anthropic-api-key
+        key: key
