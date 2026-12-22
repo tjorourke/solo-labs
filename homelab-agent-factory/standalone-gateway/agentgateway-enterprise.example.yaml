@@ -1,4 +1,4 @@
-# Stock Solo Enterprise for agentgateway configuration (PR #9787 build for routing.auto)
+# Stock Solo Enterprise for agentgateway configuration
 # No secrets are stored in this file; pass provider keys via env vars or Anthropic OAuth passthrough.
 binds:
   - port: 18790

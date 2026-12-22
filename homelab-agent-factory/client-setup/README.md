@@ -1,6 +1,6 @@
-# Laptop client setup (agent-launcher)
+# Client setup (agent-launcher)
 
-Route Claude Code, OpenCode and Codex from macOS laptops through one Solo Enterprise for agentgateway endpoint over Tailscale.
+Route Claude Code, OpenCode and Codex from client machines through one Solo Enterprise for agentgateway endpoint over Tailscale.
 
 ## Claude Code with OAuth passthrough
 

@@ -2,7 +2,7 @@
 #
 # Chart: grafana/tempo (single binary mode). Upstream marks this chart deprecated in
 # favour of tempo-distributed; distributed runs 6+ components and is far too heavy for a
-# Mac mini, so single binary stays the right fit here. Pin the chart version explicitly.
+# home lab, so single binary stays the right fit here. Pin the chart version explicitly.
 #
 # Receivers are left at the chart defaults, which already include OTLP gRPC on 4317 and
 # HTTP on 4318. Nulling the jaeger/opencensus receivers out is not possible: the chart's

@@ -1,7 +1,7 @@
 # MCP ingress through agentgateway, per Tom's explicit decision
 # (2026-11-19): "all MCP/A2A/ingress/egress traffic, anywhere in this
 # deployment, must go through agentgateway -- no exceptions." He
-# authorized this as a deliberate scope expansion beyond solobot's own
+# authorized this as a deliberate scope expansion beyond the cluster's own
 # resources (confirmed: agentgateway fronted ZERO MCP traffic before
 # this file -- every bot's RemoteMCPServer reached its server directly
 # via in-cluster Service DNS). Mirrors the existing a2a-route.yaml
@@ -176,7 +176,7 @@ spec:
 # create_issue/get_issue/list_issues) to GitHub's own REAL hosted MCP
 # server -- Tom asked for this directly after noticing this lab's git
 # servers were all tiny hand-built stubs, nowhere near the ~95 tools a
-# port 8900, cluster context kind-mesh1 -- not reachable from here, used
+# port 8900, a separate cluster context -- not reachable from here, used
 # only as a reference for the real shape) that already does exactly
 # this. Same pattern, same GITHUB_PORTLAB_TOKEN credential
 # (~/code/solo/secrets/secrets-envs.sh), applied to THIS cluster's own

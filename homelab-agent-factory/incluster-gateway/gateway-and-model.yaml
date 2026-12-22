@@ -48,7 +48,7 @@ spec:
     # web were switched from tokenPassthrough to actorJwt (2026-11-27) so
     # a kagent ScheduledRun firing -- which has no live human session, so
     # no caller bearer token to forward -- can still initialize every
-    # bot's default tool set (see solobot's own CLAUDE.md, "scheduled-run
+    # bot's default tool set (see the cluster repo's own CLAUDE.md, "scheduled-run
     # auth gap"). Every OTHER MCP server (platform, github-live,
     # approvals, ...) stays on :8081 with tokenPassthrough, unchanged --
     # platform's create_schedule specifically NEEDS the real human's

@@ -498,7 +498,7 @@ data:
           "id": 25,
           "type": "logs",
           "title": "In-Cluster MCP Gateway Logs (agentgateway-proxy)",
-          "description": "agentgateway-proxy request logs in the kind cluster. Filtered to the Trace ID variable; shows every request while it is empty.",
+          "description": "agentgateway-proxy request logs in the Kubernetes cluster. Filtered to the Trace ID variable; shows every request while it is empty.",
           "gridPos": {
             "x": 0,
             "y": 64,
