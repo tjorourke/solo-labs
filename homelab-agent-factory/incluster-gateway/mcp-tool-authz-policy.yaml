@@ -1,5 +1,4 @@
 # preserveToken is in the OSS and Enterprise CRDs; kagent needs the caller's token.
-# lint-crd-blocks: allow preserveToken
 # Only discovery and session maintenance can run without tool metadata.
 # Every request needs a valid JWT. Every invocation needs a named target and tool and a
 # matching group. Unknown methods and incomplete calls fail closed.
