@@ -1,6 +1,6 @@
 # Homelab agent factory
 
-Sanitised companion manifests, policies and configuration examples for the six-part My home lab blog series on mastertheagent.com.
+Sanitised companion manifests, policies and configuration examples for the seven-part My home lab blog series on mastertheagent.com.
 
 ## Layout
 
@@ -9,5 +9,7 @@ Sanitised companion manifests, policies and configuration examples for the six-p
 - standalone-gateway/: stock Solo Enterprise for agentgateway configuration example with failover tiers, Anthropic OAuth passthrough and adaptive routing.auto used in Part 4.
 - client-setup/: client setup notes for agent-launcher, Claude Code, OpenCode and Codex used in Part 5.
 - observability/: Tempo, Loki and Grafana egress dashboard manifests used in Part 6.
+
+[Part 7](https://mastertheagent.com/solo/homelab-agent-factory-part-7-hardening-best-practices/) is a checklist for public routes, dashboard permissions and kagent controller network policies. It needs no extra manifests.
 
 All hostnames, emails and repository paths are replaced with placeholders (gateway.example.ts.net, <gateway-host>:8448, example-org/solo). No secrets or licence keys are included.
