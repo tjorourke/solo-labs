@@ -1,0 +1,68 @@
+# Needs a CNI that enforces NetworkPolicy. Apply one document at a time and test
+# after each. Check the labels in your cluster first: kubectl get pods -A --show-labels
+#
+# 1. MCP server pods accept traffic from the gateway only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-servers-from-gateway
+  namespace: mcp-tools
+spec:
+  podSelector:
+    matchLabels:
+      mcp-server: "true"
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: agentgateway-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: lab
+---
+# 2. Agent worker pods (Agent Substrate) may only reach DNS, the Substrate
+# egress proxy and control plane, and the telemetry collector. Everything an
+# agent calls leaves through the egress proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-workers-egress
+  namespace: kagent
+spec:
+  podSelector:
+    matchExpressions:
+    - key: ate.dev/worker-pool
+      operator: Exists
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ate-system
+      podSelector:
+        matchExpressions:
+        - key: app
+          operator: In
+          values: ["atenet-egress", "atenet-router", "ate-api-server"]
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: opentelemetry-collector
+    ports:
+    - protocol: TCP
+      port: 4317

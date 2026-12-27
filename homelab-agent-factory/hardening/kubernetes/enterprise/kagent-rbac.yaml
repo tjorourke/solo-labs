@@ -1,0 +1,32 @@
+# Solo Enterprise for kagent: writers manage agents, readers can only view.
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: lab-writers
+  namespace: kagent
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values:
+      - lab-writers
+  grants:
+  - name: manage
+    resource: "kagent:*"
+    accessLevel: manage
+---
+apiVersion: kagent-enterprise.solo.io/v1alpha1
+kind: EnterpriseKagentRBACPolicy
+metadata:
+  name: lab-readers
+  namespace: kagent
+spec:
+  principals:
+  - all:
+    - attribute: groups
+      values:
+      - lab-readers
+  grants:
+  - name: view
+    resource: "kagent:*"
+    accessLevel: view

@@ -1,0 +1,23 @@
+# REQUIRES ISTIO AMBIENT. Allows only the gateway and the kagent UI to reach the
+# kagent controller, by workload identity. Add every other legitimate caller
+# before applying it.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-controller-callers
+  namespace: kagent
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-enterprise
+      app.kubernetes.io/component: controller
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/agentgateway-system/sa/lab
+        - cluster.local/ns/kagent/sa/kagent-ui
+    to:
+    - operation:
+        ports: ["8083"]

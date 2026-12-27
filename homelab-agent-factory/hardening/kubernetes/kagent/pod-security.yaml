@@ -1,0 +1,71 @@
+# Restricted Pod Security for tool pods, with a sample MCP server that meets it.
+# Apply serviceaccounts-rbac.yaml first. Agent worker pods need extra
+# privileges, so keep tool pods in their own namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-tools
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: everything
+  namespace: mcp-tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: everything
+  template:
+    metadata:
+      labels:
+        app: everything
+        mcp-server: "true"
+    spec:
+      serviceAccountName: tools-no-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: server
+        image: node:22-alpine
+        command: ["npx", "-y", "@modelcontextprotocol/server-everything@2.5.1", "streamableHttp"]
+        env:
+        - name: HOME
+          value: /tmp
+        - name: HOST
+          value: "0.0.0.0"
+        - name: PORT
+          value: "3001"
+        ports:
+        - containerPort: 3001
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: everything
+  namespace: mcp-tools
+spec:
+  selector:
+    app: everything
+  ports:
+  - port: 3001
+    targetPort: 3001

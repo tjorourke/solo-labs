@@ -1,0 +1,19 @@
+# Tool allow-list on the MCP backend. Tools that are not listed are removed from
+# tools/list, and a direct tools/call is rejected before it reaches the server.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: catalogue-tools
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: agentgateway.dev
+    kind: AgentgatewayBackend
+    name: catalogue
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+          - 'mcp.tool.name in ["echo", "get-sum"]'

@@ -1,0 +1,35 @@
+# Request and token limits plus a request-side prompt guard on the models route.
+# Local limits count per gateway replica.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: models-limits
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: models
+  traffic:
+    rateLimit:
+      local:
+      - requests: 60
+        unit: Minutes
+      - tokens: 200000
+        unit: Minutes
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - regex:
+            action: Reject
+            builtins:
+            - CreditCard
+            - Ssn
+            matches:
+            - 'sk-[A-Za-z0-9_-]{20,}'
+            - 'gh[pousr]_[A-Za-z0-9]{36}'
+            - 'AKIA[0-9A-Z]{16}'
+          response:
+            statusCode: 400
+            message: "request rejected: remove card numbers or credentials and try again"

@@ -1,0 +1,169 @@
+# Hardened standalone Solo Enterprise for agentgateway: config-oss.yaml plus
+# token budgets and role-based access to the UI.
+#
+# Also set ENTERPRISE_AGENTGATEWAY_LICENSE_KEY in the gateway's environment, and
+#   DATABASE_URL       for example sqlite:///data/agentgateway.db
+#
+# ui.rbac is a Helm chart value. Standalone uses the top-level rbac block.
+#
+# Environment variables:
+#   SESSION_KEY        64 hex characters: openssl rand -hex 32
+#   DEVELOPER_API_KEY  client key with access to every public model
+#   CI_API_KEY         client key limited to the small model
+#   OPENAI_API_KEY     provider key, held by the gateway only
+#   MCP_SERVER_URL     streamable HTTP MCP server, for example http://127.0.0.1:3001/mcp
+#   OIDC_ISSUER        identity provider issuer URL for the UI
+#   OIDC_CLIENT_ID     OIDC client for the UI
+#   OIDC_CLIENT_SECRET client secret for that client
+#   OIDC_REDIRECT_URI  for example http://localhost:15001/oauth/callback
+#   OIDC_COOKIE_SECRET 64 hex characters: openssl rand -hex 32
+#   UI_ADMIN_USER      the one username allowed into the UI
+#
+# The gateways listen on all interfaces so that compose.hardening.yaml can publish
+# them on loopback. If you run the binary directly, set bindAddress to 127.0.0.1.
+config:
+  adminAddr: "127.0.0.1:15000"
+  statsAddr: "127.0.0.1:15020"
+  readinessAddr: "0.0.0.0:15021"
+  session:
+    key: "$SESSION_KEY"
+  # Budget counters need a database.
+  database:
+    url: "$DATABASE_URL"
+  # Names the attribute that budgets are counted against.
+  standardAttributes:
+    keyName: apiKey.name
+
+gateways:
+  llm:
+    port: 4000
+  mcp:
+    port: 3000
+  ui:
+    port: 15001
+    oidc:
+      issuer: "$OIDC_ISSUER"
+      clientId: "$OIDC_CLIENT_ID"
+      clientSecret: "$OIDC_CLIENT_SECRET"
+      redirectURI: "$OIDC_REDIRECT_URI"
+      scopes:
+      - profile
+      - email
+
+ui:
+  gateways:
+  - ui
+  policies:
+    authorization:
+      rules:
+      - 'jwt.preferred_username == "$UI_ADMIN_USER"'
+
+rbac:
+  policies:
+  - name: administrators
+    subjects:
+    - expression: 'jwt.preferred_username == "$UI_ADMIN_USER"'
+    preset: admin
+
+llm:
+  gateways:
+  - llm
+  # One rolling daily budget for each API key.
+  budgets:
+  - name: daily-tokens
+    subject:
+      keyName: "*"
+    limit:
+      unit: Tokens
+      amount: 5000000
+    window:
+      rolling: 24h
+    onBudgetExceeded: Block
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+      - key: "$DEVELOPER_API_KEY"
+        metadata:
+          name: developer
+      - key: "$CI_API_KEY"
+        metadata:
+          name: ci
+    # Two buckets per API key: requests and tokens.
+    localRateLimit:
+    - type: requests
+      maxTokens: 60
+      tokensPerFill: 60
+      fillInterval: 60s
+      key: apiKey.name
+    - type: tokens
+      maxTokens: 200000
+      tokensPerFill: 200000
+      fillInterval: 60s
+      key: apiKey.name
+    # Request side only, so streamed responses are not buffered.
+    guardrails:
+      request:
+      - regex:
+          action: reject
+          rules:
+          - builtin: creditCard
+          - builtin: ssn
+          - pattern: 'sk-[A-Za-z0-9_-]{20,}'
+          - pattern: 'gh[pousr]_[A-Za-z0-9]{36}'
+          - pattern: 'AKIA[0-9A-Z]{16}'
+        rejection:
+          status: 400
+          body: "request rejected: remove card numbers or credentials and try again"
+  models:
+  - name: small
+    provider: openAI
+    params:
+      model: gpt-5-mini
+      apiKey: "$OPENAI_API_KEY"
+    authorization:
+      rules:
+      - 'apiKey.name in ["developer", "ci"]'
+  - name: large
+    provider: openAI
+    params:
+      model: gpt-5
+      apiKey: "$OPENAI_API_KEY"
+    authorization:
+      rules:
+      - 'apiKey.name == "developer"'
+
+mcp:
+  gateways:
+  - mcp
+  # A target that cannot be reached fails the whole endpoint.
+  failureMode: failClosed
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+      - key: "$DEVELOPER_API_KEY"
+        metadata:
+          name: developer
+  # One endpoint per audience, each with its own tool allow-list. Keep
+  # mcpAuthorization on the endpoints: a rule under mcp.policies also applies to
+  # every endpoint and can widen what an endpoint allows.
+  endpoints:
+  - path: /mcp
+    policies:
+      mcpAuthorization:
+        rules:
+        - 'mcp.tool.name in ["echo", "get-sum"]'
+    targets:
+    - name: everything
+      mcp:
+        host: "$MCP_SERVER_URL"
+  - path: /readonly/mcp
+    policies:
+      mcpAuthorization:
+        rules:
+        - 'mcp.tool.name == "echo"'
+    targets:
+    - name: everything
+      mcp:
+        host: "$MCP_SERVER_URL"

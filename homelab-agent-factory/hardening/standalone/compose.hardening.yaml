@@ -1,0 +1,42 @@
+# Hardened container settings. Run with either config file:
+#   mkdir -p data
+#   export AGW_UID=$(id -u) AGW_GID=$(id -g)
+#   CONFIG=config-oss.yaml IMAGE=<agentgateway image> \
+#     docker compose -f compose.hardening.yaml up -d
+services:
+  agentgateway:
+    image: "${IMAGE:?set IMAGE to an agentgateway image}"
+    command: ["-f", "/config/config.yaml"]
+    restart: unless-stopped
+    # Run as the owner of ./data, never as root.
+    user: "${AGW_UID:?set AGW_UID}:${AGW_GID:?set AGW_GID}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:4000:4000"
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:15001:15001"
+    environment:
+      - SESSION_KEY
+      - DEVELOPER_API_KEY
+      - CI_API_KEY
+      - OPENAI_API_KEY
+      - MCP_SERVER_URL
+      - OIDC_ISSUER
+      - OIDC_CLIENT_ID
+      - OIDC_CLIENT_SECRET
+      - OIDC_REDIRECT_URI
+      - OIDC_COOKIE_SECRET
+      - UI_ADMIN_USER
+      - DATABASE_URL
+      - ENTERPRISE_AGENTGATEWAY_LICENSE_KEY
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - "./${CONFIG:-config-oss.yaml}:/config/config.yaml:ro"
+      - ./data:/data

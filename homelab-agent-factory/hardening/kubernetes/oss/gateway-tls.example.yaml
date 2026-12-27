@@ -1,0 +1,35 @@
+# HTTPS listeners for the models and tools routes. Example only: replace the
+# hostnames and create the two TLS Secrets first.
+#   kubectl -n agentgateway-system create secret tls models-tls --cert=models.crt --key=models.key
+#   kubectl -n agentgateway-system create secret tls tools-tls --cert=tools.crt --key=tools.key
+# On Solo Enterprise for agentgateway use gatewayClassName: enterprise-agentgateway.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: lab-tls
+  namespace: agentgateway-system
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+  - name: models
+    hostname: models.lab.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: models-tls
+    allowedRoutes:
+      namespaces:
+        from: Same
+  - name: tools
+    hostname: tools.lab.example.org
+    port: 443
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: tools-tls
+    allowedRoutes:
+      namespaces:
+        from: Same

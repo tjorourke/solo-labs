@@ -1,0 +1,33 @@
+# An agent that can only call the listed tools, and pauses for a person before
+# the one that changes something. Needs a Harness, a ModelConfig and a
+# RemoteMCPServer with these names in the kagent namespace.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: release-assistant
+  namespace: kagent
+spec:
+  harnessRef:
+    name: default
+  template:
+    inline:
+      description: Reports pipeline status and triggers builds with approval.
+      modelConfig:
+        name: default-model-config
+      systemPrompt: |
+        Report pipeline status. Only trigger a build when asked to.
+      tools:
+      - mcp:
+          server:
+            kind: RemoteMCPServer
+            name: ci-pipeline
+          tools:
+          - list_pipelines
+          - get_pipeline_status
+      - mcp:
+          server:
+            kind: RemoteMCPServer
+            name: ci-pipeline
+          requireApproval: true
+          tools:
+          - trigger_build

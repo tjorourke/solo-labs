@@ -1,3 +1,5 @@
+# preserveToken is in the OSS and Enterprise CRDs; kagent needs the caller's token.
+# lint-crd-blocks: allow preserveToken
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy
 metadata:

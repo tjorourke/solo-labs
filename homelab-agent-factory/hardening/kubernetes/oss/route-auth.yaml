@@ -1,0 +1,130 @@
+# Models route with per-client API keys, tools route with strict JWT.
+# Replace the issuer and MCP server host, then create the two Secrets:
+#   kubectl -n agentgateway-system create secret generic openai-key \
+#     --from-literal=Authorization="$OPENAI_API_KEY"
+#   kubectl -n agentgateway-system create secret generic model-clients \
+#     --from-literal=developer="$(openssl rand -hex 24)"
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: lab
+  namespace: agentgateway-system
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+  - name: http
+    port: 8080
+    protocol: HTTP
+    allowedRoutes:
+      namespaces:
+        from: Same
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: models
+  namespace: agentgateway-system
+spec:
+  ai:
+    provider:
+      openai:
+        model: gpt-5-mini
+  policies:
+    auth:
+      secretRef:
+        name: openai-key
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: models
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: lab
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /v1
+    backendRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: models
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: catalogue
+  namespace: agentgateway-system
+spec:
+  mcp:
+    # A target that cannot be reached fails the request.
+    failureMode: FailClosed
+    targets:
+    - name: catalogue
+      static:
+        host: everything.mcp-tools.svc.cluster.local
+        port: 3001
+        path: /mcp
+        protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tools
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+  - name: lab
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp
+    backendRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: catalogue
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: models-api-key
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: models
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretRef:
+        name: model-clients
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: tools-jwt
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: tools
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+      - issuer: https://id.example.org/realms/lab
+        audiences:
+        - tools
+        jwks:
+          remote:
+            url: https://id.example.org/realms/lab/protocol/openid-connect/certs
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+        - '"research" in jwt.groups'

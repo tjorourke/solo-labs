@@ -1,0 +1,32 @@
+# Shared daily token allowance for the models route. A request already in flight
+# can finish before its tokens are counted.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: models-budget
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: models
+  traffic:
+    entBudgetEnforcement:
+      discovery:
+        namespaces:
+          from: Same
+---
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayBudget
+metadata:
+  name: models-day
+  namespace: agentgateway-system
+spec:
+  budgets:
+  - name: daily-tokens
+    limit:
+      amount: 5000000
+      unit: Tokens
+    window:
+      unit: Day
+    onBudgetExceeded: Block

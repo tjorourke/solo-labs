@@ -1,6 +1,7 @@
+# preserveToken is in the OSS and Enterprise CRDs; kagent needs the caller's token.
+# lint-crd-blocks: allow preserveToken
 # Only discovery and session maintenance can run without tool metadata.
-# The controller discovers tools without a user JWT, hence Optional JWT
-# authentication. Every invocation needs a named target and tool and a
+# Every request needs a valid JWT. Every invocation needs a named target and tool and a
 # matching group. Unknown methods and incomplete calls fail closed.
 # Keep this scoped to github-live. Governed publishing uses mcp-content.
 # See rugpull-demo/manifests/phase05-agentgateway/tool-allowlist.yaml
@@ -36,7 +37,7 @@ spec:
             has(jwt.groups) && jwt.groups.exists(g,
               g == "mcp:github-live:" + mcp.tool.name || g == "mcp:github-live:*")
     jwtAuthentication:
-      mode: Optional
+      mode: Strict
       preserveToken: true
       providers:
         - audiences:

@@ -1,0 +1,11 @@
+# REQUIRES ISTIO AMBIENT. Without ztunnel this resource does nothing.
+# Label the namespaces first:
+#   kubectl label namespace kagent agentgateway-system istio.io/dataplane-mode=ambient
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: strict-mtls
+  namespace: kagent
+spec:
+  mtls:
+    mode: STRICT

@@ -1,0 +1,19 @@
+# Helm values that map identity provider groups to dashboard roles.
+# Merge the block you need into the values file for that chart.
+
+# Solo Enterprise for agentgateway UI chart. Reads groups from the ID token.
+ui:
+  rbac:
+    subjectMapping:
+      groupsClaim: groups
+    roleMapping:
+      roleMapper: 'has(claims.groups) ? claims.groups.transformList(i, v, v in rolesMap, rolesMap[v]) : []'
+      roleMappings:
+        lab-readers: global.Reader
+        lab-writers: global.Writer
+      defaultRoles: []
+---
+# Solo Enterprise for kagent chart. Reads groups from the access token.
+enterprise:
+  rbac:
+    groupsClaim: groups
