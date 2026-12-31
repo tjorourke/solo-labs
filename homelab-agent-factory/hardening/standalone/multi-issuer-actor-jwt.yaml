@@ -1,0 +1,55 @@
+# Standalone Solo Enterprise for agentgateway accepting actor JWTs from two
+# kagent + Agent Substrate clusters with distinct issuers and JWKS files.
+# Same-named agents in the same namespace on cluster A and cluster B stay
+# distinct because jwt.iss is logged and included in the authorisation and
+# rate-limit expressions.
+config:
+  standardAttributes:
+    agent: 'default(agentid.agent, default(agentid_b.agent, ""))'
+    atespace: 'has(jwt["actor.ate.dev"]) ? jwt["actor.ate.dev"].atespace : ""'
+    issuer: 'has(jwt.iss) ? jwt.iss : ""'
+
+llm:
+  policies:
+    requireAuthentication: [jwtAuth, apiKey]
+    jwtAuth:
+      mode: permissive
+      preserveToken: true
+      providers:
+      - issuer: https://idp-cluster-a.ate-system.svc
+        audiences: [agw-llm]
+        jwks:
+          file: ./ate-idp-jwks-a.json
+      - issuer: https://idp-cluster-b.ate-system.svc
+        audiences: [agw-llm]
+        jwks:
+          file: ./ate-idp-jwks-b.json
+    plugins:
+    - name: agentid
+      plugin: ./plugins/agentid/plugin.so
+      order: postAuthentication
+      config:
+        lookupUrl: http://<cluster-a-node>:<kagent-controller-port>
+        issuer: https://idp-cluster-a.ate-system.svc
+        cacheMaxSeconds: 60
+    - name: agentid_b
+      plugin: ./plugins/agentid/plugin.so
+      order: postAuthentication
+      config:
+        lookupUrl: http://<cluster-b-node>:<kagent-controller-port>
+        issuer: https://idp-cluster-b.ate-system.svc
+        cacheMaxSeconds: 60
+    authorization:
+      rules:
+      - >-
+        !has(jwt.iss) ||
+        (jwt.iss == "https://idp-cluster-a.ate-system.svc" &&
+          default(agentid.agent, "").startsWith(jwt["actor.ate.dev"].atespace + "/")) ||
+        (jwt.iss == "https://idp-cluster-b.ate-system.svc" &&
+          default(agentid_b.agent, "").startsWith(jwt["actor.ate.dev"].atespace + "/"))
+    localRateLimit:
+    - maxTokens: 60
+      tokensPerFill: 60
+      fillInterval: 60s
+      type: requests
+      key: 'has(jwt.iss) ? jwt.iss + "/" + default(agentid.agent, default(agentid_b.agent, "")) : uuid()'

@@ -1,0 +1,17 @@
+# ClusterIP Service selecting ate-idp-server so its ServiceDNS certificate
+# automatically carries a DNS SAN for this cluster's unique actor JWT issuer.
+# Deploy one per cluster with a distinct name (for example idp-cluster-a in
+# cluster A, idp-cluster-b in cluster B) and set the matching URL in both
+# Substrate (ateApi.actorJWTIssuer) and kagent (config.substrate.actorJwtIssuer).
+apiVersion: v1
+kind: Service
+metadata:
+  name: idp-cluster-a
+  namespace: ate-system
+spec:
+  selector:
+    app: ate-idp-server
+  ports:
+  - name: https
+    port: 443
+    targetPort: 8443

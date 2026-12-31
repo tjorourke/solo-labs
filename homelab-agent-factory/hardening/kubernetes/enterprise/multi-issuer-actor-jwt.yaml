@@ -1,0 +1,33 @@
+# Solo Enterprise form of oss/multi-issuer-actor-jwt.yaml. Apply one or the other.
+# Trusts two kagent + Agent Substrate clusters, each with its own actor JWT issuer.
+apiVersion: enterpriseagentgateway.solo.io/v1alpha1
+kind: EnterpriseAgentgatewayPolicy
+metadata:
+  name: models-multi-cluster-actor-jwt
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: models
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+      - issuer: https://idp-cluster-a.ate-system.svc
+        audiences:
+        - agw-llm
+        jwks:
+          remote:
+            url: https://idp-cluster-a.ate-system.svc/openid/v1/jwks
+      - issuer: https://idp-cluster-b.ate-system.svc
+        audiences:
+        - agw-llm
+        jwks:
+          remote:
+            url: https://idp-cluster-b.ate-system.svc/openid/v1/jwks
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+        - 'jwt.iss == "https://idp-cluster-a.ate-system.svc" || jwt.iss == "https://idp-cluster-b.ate-system.svc"'
