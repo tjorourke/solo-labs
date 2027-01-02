@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-identity-gateway
+  namespace: agent-identity
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agent-identity-gateway
+  template:
+    metadata:
+      labels:
+        app: agent-identity-gateway
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 65532
+      containers:
+      - name: agentgateway
+        image: agent-identity-gateway:local
+        imagePullPolicy: Never
+        args: ["-f", "/config/gateway.yaml"]
+        env:
+        - name: ENTERPRISE_AGENTGATEWAY_LICENSE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: agent-identity-gateway
+              key: ENTERPRISE_AGENTGATEWAY_LICENSE_KEY
+        ports:
+        - containerPort: 3000
+        volumeMounts:
+        - name: gateway
+          mountPath: /config/gateway.yaml
+          subPath: gateway.yaml
+          readOnly: true
+        - name: gateway
+          mountPath: /config/jwks.json
+          subPath: jwks.json
+          readOnly: true
+      volumes:
+      - name: gateway
+        secret:
+          secretName: agent-identity-gateway
+          defaultMode: 0444
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-identity-gateway
+  namespace: agent-identity
+spec:
+  selector:
+    app: agent-identity-gateway
+  ports:
+  - port: 80
+    targetPort: 3000

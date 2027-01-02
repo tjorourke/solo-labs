@@ -1,0 +1,72 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: identity-model
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: lab-model
+  openAI:
+    baseUrl: http://agent-identity-gateway.agent-identity.svc.cluster.local/v1
+  actorJwt:
+    audiences: [agw-llm, kagent-agent-info]
+    expirationSeconds: 900
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: identity-model-missing-audience
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: lab-model
+  openAI:
+    baseUrl: http://agent-identity-gateway.agent-identity.svc.cluster.local/v1
+  actorJwt:
+    audiences: [agw-llm]
+    expirationSeconds: 900
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: support-triage
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Triages incoming support tickets
+      modelConfig:
+        name: identity-model
+      systemPrompt: You help the support team triage incoming tickets. Reply briefly.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: billing-review
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Reviews billing questions
+      modelConfig:
+        name: identity-model
+      systemPrompt: You help the finance team review disputed invoices. Reply briefly.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: audit-check
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      description: Checks a request without the identity lookup audience
+      modelConfig:
+        name: identity-model-missing-audience
+      systemPrompt: You check audit requests. Reply briefly.

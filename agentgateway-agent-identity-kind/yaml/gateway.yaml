@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://docs.solo.io/agentgateway/standalone/latest/reference/configuration/config.json
+gateways:
+  default:
+    port: 3000
+frontendPolicies:
+  accessLog:
+    add:
+      agent: 'has(agentid.agent) ? agentid.agent : ""'
+      agent_uid: 'has(agentid.uid) ? agentid.uid : ""'
+      agent_session: 'has(agentid.sessionId) ? agentid.sessionId : ""'
+llm:
+  gateways: [default]
+  models:
+  - name: lab-model
+    provider: openai
+    params:
+      model: lab-model
+      baseUrl: http://mock-model.agent-identity.svc.cluster.local:8080/v1
+      apiKey: lab-model-key
+  policies:
+    jwtAuth:
+      mode: strict
+      preserveToken: true
+      issuer: https://idp.ate-system.svc
+      audiences: [agw-llm]
+      jwks:
+        file: /config/jwks.json
+    plugins:
+    - name: agentid
+      plugin: /plugins/agentid/plugin.so
+      order: postAuthentication
+      config:
+        lookupUrl: http://kagent-controller.kagent.svc.cluster.local:8083
+        issuer: https://idp.ate-system.svc
+        cacheMaxSeconds: 60
+    authorization:
+      rules:
+      - 'has(agentid.agent) && agentid.agent.startsWith(jwt["actor.ate.dev"].atespace + "/")'
+    localRateLimit:
+    - maxTokens: 60
+      tokensPerFill: 60
+      fillInterval: 60s
+      type: requests
+      key: 'has(agentid.agent) ? agentid.agent : uuid()'
